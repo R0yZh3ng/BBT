@@ -206,6 +206,12 @@ def create_app(cfg: dict, token: str, pollers=None) -> FastAPI:
     def lyrics(artist: str, title: str, duration: float) -> dict:
         return player.lyrics(artist, title, duration)
 
+    @app.post("/api/player/seek/{secs}", dependencies=[Depends(auth)])
+    def player_seek(secs: float) -> dict:
+        if not 0 <= secs <= 86400:
+            raise HTTPException(400, "bad position")
+        return {"ok": player.seek(secs)}
+
     @app.post("/api/player/{action}", dependencies=[Depends(auth)])
     def player_ctl(action: str) -> dict:
         if action not in player.ACTIONS:

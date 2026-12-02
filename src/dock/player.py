@@ -67,5 +67,10 @@ def lyrics(artist: str, title: str, duration: float) -> dict:
     return result
 
 
+def seek(seconds: float) -> bool:
+    """Jump to an absolute position (MPRIS `playerctl position <s>`)."""
+    return _run(["position", f"{max(0.0, seconds):.3f}"]) is not None
+
+
 def control(action: str) -> bool:
     return action in ACTIONS and _run(ACTIONS[action]) is not None

@@ -18,7 +18,9 @@
   header{display:flex;align-items:center;gap:12px;padding:8px 16px 4px}
   #clock{font-size:32px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-1px}
   #seg{margin-left:auto;display:flex;background:#15171b;border-radius:9px;padding:2px}
-  #seg button{border:0;background:none;color:var(--mut);font:600 13px inherit;font-family:inherit;padding:6px 10px;border-radius:7px}
+  #seg button{border:0;background:none;color:var(--mut);font:600 13px inherit;font-family:inherit;padding:0 11px;min-height:38px;border-radius:8px}
+  #seg button:active,#splitb:active{background:#3a3e48;color:var(--fg)}
+  #clock{padding:4px 2px;cursor:pointer}
   #seg button.on{background:#2a2d34;color:var(--fg)}
   #sys{text-align:right;font-size:11px;color:var(--mut);line-height:1.3;font-variant-numeric:tabular-nums}
   #dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mut);margin-right:4px}
@@ -57,12 +59,12 @@
   header{flex-wrap:nowrap}#sys{white-space:nowrap}
   #srcnote{display:none;color:var(--mut);font-size:11px;padding:0 4px 6px}
   @media (max-width:640px){#sys{display:none}#srcnote{display:block}header{gap:8px;padding:8px 10px 4px}#clock{font-size:26px}}
-  #splitb{flex:none;border:0;background:#15171b;color:var(--mut);border-radius:9px;width:34px;height:30px;display:flex;align-items:center;justify-content:center}
+  #splitb{flex:none;min-height:38px;width:42px;border:0;background:#15171b;color:var(--mut);border-radius:9px;width:34px;height:30px;display:flex;align-items:center;justify-content:center}
   #splitb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   body.split #splitb{background:var(--acc);color:#fff}
   body.split #ly{display:flex;inset:auto;top:var(--top);left:0;right:0;bottom:var(--bot);padding:0;z-index:5}
   body.split #lines{padding:10vh 20px;min-height:0}body.split #lines p{font-size:20px;margin-bottom:12px}
-  body.split #ly{overflow:hidden}body.split #ly .k{width:42px;height:42px;border-radius:21px}body.split #lyc{padding:4px 0 6px;gap:14px}body.split #lyh{padding:6px 14px}body.split #lyh img{width:36px;height:36px}
+  body.split #ly{overflow:hidden}body.split #ly .k{width:42px;height:42px;border-radius:21px}body.split #lyc{padding:4px 0 6px;gap:14px}body.split #lyh{display:none}
   @media (orientation:landscape){body.split #ly{right:50%}body.split main{margin-left:50%}}
   @media (orientation:portrait){body.split #ly{bottom:calc(var(--bot) + var(--avail)/2)}body.split main{margin-top:calc(var(--avail)/2)}}
   #sum{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:8px}
@@ -90,10 +92,7 @@
   .edit .tile .x{display:block}.edit .tile{animation:wig .25s infinite alternate}
   @keyframes wig{from{transform:rotate(-.6deg)}to{transform:rotate(.6deg)}}
   .add{align-items:center;justify-content:center;border-style:dashed;color:var(--mut);font-size:28px;display:flex}
-  #addrow{display:none;gap:8px;padding:4px 10px 8px}#addrow input{flex:1;min-width:0;user-select:text;-webkit-user-select:text;padding:10px 12px;border-radius:10px;border:1px solid #2a2d34;background:#15171b;color:var(--fg);font-size:16px}
-  #addrow button{border:0;border-radius:10px;background:var(--acc);color:#fff;font:600 15px -apple-system,system-ui,sans-serif;padding:0 16px}
-  #edit{border:0;background:none;color:var(--acc);font:600 13px -apple-system,system-ui,sans-serif;padding:6px 8px}
-  #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,-90px);background:#25282f;padding:8px 16px;border-radius:20px;font-size:13px;transition:transform .25s;max-width:90%;z-index:30}
+  #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,-90px);background:#25282f;padding:8px 16px;border-radius:20px;font-size:13px;transition:transform .25s;max-width:90%;z-index:50}
   #toast.show{transform:translate(-50%,0)}
   /* Lyrics */
   #ly{position:fixed;inset:0;z-index:20;background:#000;display:none;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
@@ -105,6 +104,7 @@
   #lines{flex:1;overflow-y:auto;padding:30vh 22px;scroll-behavior:smooth;-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent);scrollbar-width:none}
   #lines::-webkit-scrollbar{display:none}
   #lines p{margin:0 0 18px;font-size:26px;font-weight:700;line-height:1.25;color:#4a4f58;transition:color .3s,transform .3s;transform-origin:left}
+  #lines p{cursor:pointer}#lines p:active{color:#fff}
   #lines p.cur{color:#fff;transform:scale(1.04)}#lines p.past{color:#6a707b}
   #ly .k{width:54px;height:54px;border-radius:27px}
   #lyc{display:flex;justify-content:center;gap:18px;padding:8px 0 10px}
@@ -116,7 +116,7 @@
 </head>
 <body>
 <header><div id="clock">--:--</div><div id="seg"><button class="on" data-v="grid">Watch</button><button data-v="pf">Portfolio</button><button data-v="ck">Clock</button><button data-v="tt">Timer</button></div><button id="splitb" aria-label="Split: lyrics + this tab"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg></button><div id="sys"><span id="dot"></span><span id="src"></span><br><span id="stat"></span></div></header>
-<main id="main"><div id="srcnote"></div><div id="addrow"><input id="addin" placeholder="Ticker: NVDA, 700, 600519.SS, BTC-USD" autocapitalize="characters" autocorrect="off" spellcheck="false"><button id="addgo">Add</button></div><div id="grid"></div><div id="pf"></div>
+<main id="main"><div id="srcnote"></div><div id="grid"></div><div id="pf"></div>
   <div id="ck"><button id="nightb" aria-label="Night mode"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg></button>
     <div id="cdig"><span id="ch"></span><span id="cc">:</span><span id="cm"></span></div>
     <svg id="cana" viewBox="-100 -100 200 200"><g id="cticks"></g><line id="hh" x1="0" y1="0" x2="0" y2="-46" stroke="#f2f3f5" stroke-width="5" stroke-linecap="round"/><line id="mh" x1="0" y1="0" x2="0" y2="-72" stroke="#f2f3f5" stroke-width="3.5" stroke-linecap="round"/><line id="sh" x1="0" y1="12" x2="0" y2="-80" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle r="4" fill="currentColor"/></svg>
@@ -196,16 +196,15 @@
   }
   let editing = false, futuInfo = {};
   $('src').onclick = $('srcnote').onclick = () => toast(futuInfo.enabled ? (futuInfo.error ? 'Futu: ' + futuInfo.error : 'Futu OK') : 'Futu disabled in config.yaml');
-  const openAdd = () => { $('addrow').style.display = 'flex'; $('addin').focus(); };
-  async function addSym() {
-    const v = $('addin').value.trim(); if (!v) return;
+  // Native prompt(): iOS reliably raises the keyboard for it, unlike a custom input inside a fixed, scrolling layout.
+  const openAdd = () => { const v = prompt('Add ticker\n(NVDA, 700, 600519.SS, BTC-USD)'); if (v && v.trim()) addSym(v.trim()); };
+  async function addSym(v) {
     toast('Adding ' + v.toUpperCase() + '…');
     const r = await fetch('/api/watchlist', {method: 'POST', headers: {'x-token': token, 'content-type': 'application/json'}, body: JSON.stringify({symbol: v})});
     const d = await r.json().catch(() => ({}));
     if (!r.ok) { toast(d.detail || 'Failed'); return; }
-    $('addin').value = ''; $('addrow').style.display = 'none'; toast(d.symbol + ' added'); quotes.sig = null; quotes();
+    toast(d.symbol + ' added'); quotes.sig = null; quotes();
   }
-  $('addgo').onclick = addSym; $('addin').onkeydown = e => e.key === 'Enter' && addSym();
   const toggleEdit = () => { editing = !editing; $('grid').classList.toggle('edit', editing); quotes.sig = null; quotes(); };
   $('grid').onclick = async e => {
     if (e.target.closest('#addtile')) return openAdd();
@@ -236,18 +235,18 @@
         d.positions.map(p => { const c = p.pl_val >= 0 ? 'up' : 'dn'; return `<div class="pos"><b>${esc(p.symbol.replace(/^[A-Z]{2}\./, ''))}</b><span class="r">${fmt(p.price)}</span><span class="s">${p.qty} @ ${fmt(p.cost)} · ${esc(p.name)}</span><span class="r ${c}">${money(p.pl_val)} (${p.pl_pct.toFixed(1)}%)</span></div>`; }).join('');
     } catch (e) {}
   }
-  document.querySelectorAll('#seg button').forEach(b => b.onclick = () => {
+  const press = (el, fn) => { el.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); fn(e); }); };
+  document.querySelectorAll('#seg button').forEach(b => press(b, () => {
     document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x === b));
     const v = b.dataset.v;
     $('grid').style.display = v === 'grid' ? 'grid' : 'none'; $('pf').style.display = v === 'pf' ? 'block' : 'none'; $('ck').style.display = v === 'ck' ? 'flex' : 'none'; $('tt').style.display = v === 'tt' ? 'flex' : 'none';
     $('main').style.overflowY = v === 'ck' || v === 'tt' ? 'hidden' : 'auto';
-    if (v !== 'grid') $('addrow').style.display = 'none';
     if (v === 'pf') portfolio();
-  });
+  }));
 
   // ---------- system / clock / toast ----------
   async function sys() { try { const s = await api('/api/status'); $('stat').textContent = `${s.host} · CPU ${s.cpu.toFixed(0)}% · RAM ${s.mem.toFixed(0)}%`; } catch (e) { $('stat').textContent = 'PC offline'; } }
-  $('clock').onclick = () => { buzz(); document.querySelector('#seg button[data-v=ck]').click(); };
+  press($('clock'), () => { buzz(); document.querySelector('#seg button[data-v=ck]').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true})); });
   // ---------- StandBy-style clock ----------
   const ckEl = $('ck'), styles = ['', 'stack', 'analog'];
   let ckStyle = +localStorage.ckStyle || 0;
@@ -332,13 +331,20 @@
     for (let k = 0; k < ps.length; k++) ps[k].className = k === i ? 'cur' : k < i ? 'past' : '';
     if (ps[i]) $('lines').scrollTo({top: ps[i].offsetTop - $('lines').clientHeight / 2 + ps[i].clientHeight / 2});
   }
+  // Tap a synced lyric line to jump the song to it (like Spotify).
+  $('lines').onclick = e => {
+    const el = e.target.closest('p[data-i]'); if (!el || !lyr.synced) return;
+    const t = lyr.lines[+el.dataset.i].t; buzz();
+    np.position = t; npAt = Date.now(); curIdx = -1; tick();  // optimistic: highlight immediately
+    api('/api/player/seek/' + t, {method: 'POST'}).then(r => { if (!r.ok) toast('Can’t seek this player'); setTimeout(nowplaying, 400); }).catch(() => toast('PC unreachable'));
+  };
   const openLy = o => { $('ly').classList.toggle('show', o); curIdx = -1; if (o) tick(); };
   function layout() {
     const h = document.querySelector('header').getBoundingClientRect(), b = $('bar').getBoundingClientRect(), r = document.documentElement.style;
     r.setProperty('--top', h.bottom + 'px'); r.setProperty('--bot', (innerHeight - b.top) + 'px'); r.setProperty('--avail', Math.max(0, b.top - h.bottom) + 'px');
   }
   const setSplit = on => { document.body.classList.toggle('split', on); localStorage.dockSplit = on ? 1 : ''; layout(); curIdx = -1; if (on) tick(); };
-  $('splitb').onclick = () => { buzz(); setSplit(!document.body.classList.contains('split')); };
+  press($('splitb'), () => { buzz(); setSplit(!document.body.classList.contains('split')); });
   addEventListener('resize', layout); addEventListener('orientationchange', () => setTimeout(layout, 200));
   if (window.ResizeObserver) { const ro = new ResizeObserver(layout); ro.observe($('bar')); ro.observe(document.querySelector('header')); }
   setSplit(!!localStorage.dockSplit);

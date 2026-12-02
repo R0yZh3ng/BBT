@@ -24,9 +24,10 @@ CFG = {
 
 
 @pytest.fixture
-def client():
+def client(tmp_path):
     q = P({"US.SPY": {"symbol": "US.SPY", "price": 1}})
-    with TestClient(create_app(CFG, "secret", (Feed(), q, None))) as c:
+    cfg = {**CFG, "watchlist_file": str(tmp_path / "wl.json")}  # never read/write the real data/watchlist.json
+    with TestClient(create_app(cfg, "secret", (Feed(), q, None))) as c:
         yield c
 
 
@@ -98,3 +99,13 @@ def test_watchlist_add_remove_persist(tmp_path):
         assert c.delete("/api/watchlist/US.SPY", headers=h()).json()["watchlist"] == ["US.NVDA", "HK.00700"]
     with TestClient(create_app(cfg, "secret", (F(), P({}), None))) as c:  # reloaded from disk
         assert c.get("/api/quotes", headers=h()).json()["watchlist"] == ["US.NVDA", "HK.00700"]
+
+
+def test_seek_endpoint(client, monkeypatch):
+    calls = []
+    monkeypatch.setattr(player, "_run", lambda args: calls.append(args) or "")
+    assert client.post("/api/player/seek/12.5").status_code == 401
+    assert client.post("/api/player/seek/12.5", headers=h()).json() == {"ok": True}
+    assert calls == [["position", "12.500"]]
+    assert client.post("/api/player/seek/-3", headers=h()).status_code == 400
+    assert client.post("/api/player/seek/999999", headers=h()).status_code == 400
