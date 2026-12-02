@@ -7,16 +7,17 @@ from contextlib import asynccontextmanager
 import secrets
 import socket
 import subprocess
+import urllib.error
 from pathlib import Path
 
 import psutil
 import uvicorn
 import yaml
 from fastapi import Depends, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import launch, player
+from . import bluetooth, launch, player, spotify as spotify_mod
 from .futu_src import FutuSource
 from .quotes import Poller, QuoteFeed
 
@@ -98,6 +99,11 @@ def create_app(cfg: dict, token: str, pollers=None) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     commands = {c["id"]: c for c in cfg.get("commands", [])}
     launchers = {l["id"]: l for l in cfg.get("launchers", [])}
+    sp_cfg = cfg.get("spotify") or {}
+    sp = spotify_mod.Spotify(
+        sp_cfg.get("client_id"),
+        f"http://127.0.0.1:{cfg.get('port', 8765)}/spotify/callback",
+        Path(cfg.get("spotify_token_file") or ROOT / "data" / "spotify.json"))
     wl_file = Path(cfg.get("watchlist_file") or ROOT / "data" / "watchlist.json")
     watch = load_watchlist(cfg, wl_file)
     if hasattr(feed, "symbols"):
@@ -226,7 +232,7 @@ def create_app(cfg: dict, token: str, pollers=None) -> FastAPI:
     @app.get("/api/commands", dependencies=[Depends(auth)])
     def list_commands() -> list[dict]:
         return [
-            {k: c.get(k) for k in ("id", "label", "icon", "confirm")}
+            {k: c.get(k) for k in ("id", "label", "icon", "confirm", "bar")}
             for c in commands.values()
         ]
 
@@ -255,6 +261,55 @@ def create_app(cfg: dict, token: str, pollers=None) -> FastAPI:
         if item is None:
             raise HTTPException(404, "unknown launcher")
         return launch.launch(item, cfg.get("browser"))
+
+    @app.get("/api/spotify/status", dependencies=[Depends(auth)])
+    def sp_status() -> dict:
+        return {"configured": sp.configured, "connected": sp.connected, "redirect_uri": sp.redirect_uri}
+
+    @app.post("/api/spotify/connect", dependencies=[Depends(auth)])
+    def sp_connect() -> dict:
+        if not sp.configured:
+            raise HTTPException(400, "spotify.client_id missing in config.yaml")
+        # The login must happen in a browser ON THE PC (the redirect goes to 127.0.0.1 there).
+        return launch.launch({"url": sp.auth_url()}, cfg.get("browser"))
+
+    @app.get("/spotify/callback")
+    def sp_callback(code: str = "", state: str = "", error: str = "") -> PlainTextResponse:
+        # Unauthenticated by design (Spotify redirects the PC's browser here); the one-time
+        # `state` minted by /api/spotify/connect is what authorises it.
+        try:
+            ok = bool(code) and not error and sp.handle_callback(code, state)
+        except Exception:
+            ok = False
+        return PlainTextResponse("Spotify connected. You can close this tab." if ok else "Spotify login failed or expired. Try Connect again.", status_code=200 if ok else 400)
+
+    @app.get("/api/spotify/library/{kind}", dependencies=[Depends(auth)])
+    def sp_library(kind: str) -> dict:
+        if not sp.connected:
+            raise HTTPException(409, "not connected")
+        try:
+            return {"items": sp.library(kind)}
+        except ValueError:
+            raise HTTPException(404, "unknown kind")
+        except urllib.error.HTTPError as e:
+            raise HTTPException(502, f"Spotify API {e.code}")
+        except (OSError, PermissionError) as e:
+            raise HTTPException(502, str(e))
+
+    @app.post("/api/spotify/play", dependencies=[Depends(auth)])
+    def sp_play(body: dict) -> dict:
+        ok = spotify_mod.play(str(body.get("uri", "")))
+        return {"ok": ok, "output": "" if ok else "Is Spotify open on the PC?"}
+
+    @app.get("/api/bluetooth", dependencies=[Depends(auth)])
+    def bt_state() -> dict:
+        return bluetooth.state()
+
+    @app.post("/api/bluetooth/{action}", dependencies=[Depends(auth)])
+    def bt_set(action: str) -> dict:
+        if action not in ("on", "off", "toggle"):
+            raise HTTPException(404, "unknown action")
+        return bluetooth.toggle() if action == "toggle" else bluetooth.set_power(action == "on")
 
     @app.get("/api/status", dependencies=[Depends(auth)])
     def status() -> dict:

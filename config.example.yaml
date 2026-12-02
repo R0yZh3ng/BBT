@@ -15,7 +15,9 @@ futu:
 watchlist: [US.SPY, US.QQQ, US.NVDA, US.AAPL, US.TSLA, HK.00700, BTC-USD]
 
 # Touch Bar buttons. Each runs an argv list (no shell); the phone only sends the id.
-# icon = lock | volup | voldn | mute | moon | term | bolt | sun | sundim | mic | camera | left | right | screen
+# icon = lock | volup | voldn | mute | moon | term | bolt | sun | sundim | mic | camera | left | right | screen | grid
+# Bluetooth on/off is built in (the Actions section of the quick-open sheet).
+# bar: false keeps a command off the bar and lists it under "Actions" in the quick-open sheet.
 commands:
   - {id: lock,  label: Lock,  icon: lock,  argv: [loginctl, lock-session]}
   - {id: voldn, label: Vol −, icon: voldn, argv: [pactl, set-sink-volume, "@DEFAULT_SINK@", "-5%"]}
@@ -27,6 +29,23 @@ commands:
   - {id: shot,  label: Screenshot, icon: camera, argv: [sh, -c, 'mkdir -p ~/Pictures && grim ~/Pictures/dock-$(date +%s).png']}
   - {id: wsl,   label: Desktop ←, icon: left,  argv: [hyprctl, dispatch, workspace, e-1]}
   - {id: wsr,   label: Desktop →, icon: right, argv: [hyprctl, dispatch, workspace, e+1]}
+
+  # --- extra actions: not on the bar, shown under "Actions" in the quick-open sheet (bar: false) ---
+  - {id: dnd,      label: Do Not Disturb, icon: moon,   bar: false, argv: [dunstctl, set-paused, toggle]}
+  - {id: night,    label: Night light,    icon: sundim, bar: false, argv: [sh, -c, "pkill -x hyprsunset || setsid -f hyprsunset -t 4500 >/dev/null 2>&1 </dev/null"]}
+  - {id: shotclip, label: Shot to clipboard, icon: camera, bar: false, argv: [sh, -c, "grim - | wl-copy"]}
+  - {id: vol50,    label: Volume 50%,     icon: volup,  bar: false, argv: [pactl, set-sink-volume, "@DEFAULT_SINK@", "50%"]}
+  - {id: shuffle,  label: Shuffle,        icon: bolt,   bar: false, argv: [playerctl, shuffle, toggle]}
+  - {id: ws1,      label: Desktop 1,      icon: grid,   bar: false, argv: [hyprctl, dispatch, workspace, "1"]}
+  - {id: ws2,      label: Desktop 2,      icon: grid,   bar: false, argv: [hyprctl, dispatch, workspace, "2"]}
+  - {id: ws3,      label: Desktop 3,      icon: grid,   bar: false, argv: [hyprctl, dispatch, workspace, "3"]}
+  - {id: ws4,      label: Desktop 4,      icon: grid,   bar: false, argv: [hyprctl, dispatch, workspace, "4"]}
+  - {id: full,     label: Fullscreen window, icon: screen, bar: false, argv: [hyprctl, dispatch, fullscreen, "0"]}
+  - {id: float,    label: Float window,   icon: screen, bar: false, argv: [hyprctl, dispatch, togglefloating]}
+  - {id: closew,   label: Close window,   icon: bolt,   bar: false, confirm: true, argv: [hyprctl, dispatch, killactive]}
+  - {id: reboot,   label: Reboot PC,     icon: bolt,   bar: false, confirm: true, argv: [systemctl, reboot]}
+  - {id: poweroff, label: Shut down PC,  icon: bolt,   bar: false, confirm: true, argv: [systemctl, poweroff]}
+  - {id: reload,   label: Reload Hyprland, icon: bolt,  bar: false, argv: [hyprctl, reload]}
 
 # Quick-open sheet (the grid key on the bar). Opens on the PC workspace you're on right now.
 # url: opens in a new window of your default browser (override with browser: [chromium, --new-window]).
@@ -48,3 +67,16 @@ launchers:
   - {id: claude,   label: Claude,      icon: bolt,   url: "https://claude.ai/new"}
   - {id: term,     label: Terminal,    icon: term,   argv: [kitty]}
   - {id: files,    label: Files,       icon: folder, argv: [dolphin]}
+  - {id: youtube,  label: YouTube,     icon: globe,  url: "https://www.youtube.com/"}
+  - {id: docs,     label: Google Docs, icon: doc,    url: "https://docs.google.com/document/u/0/"}
+  - {id: meet,     label: Meet,        icon: globe,  url: "https://meet.google.com/"}
+  - {id: code_dock, label: "Code: Dock", icon: code,   argv: [code, "~/BBT"]}
+  - {id: code_notif, label: "Code: Notifier", icon: code, argv: [code, "~/Posting-Notifier"]}
+  - {id: picker,   label: Color picker, icon: sun,   argv: [hyprpicker, -a]}
+  - {id: region,   label: Region shot,  icon: camera, argv: [sh, -c, 'grim -g "$(slurp)" - | wl-copy']}
+
+# Spotify library (the music-note key on the bar): lists your playlists/albums and plays them on the PC.
+# One-time setup: create an app at https://developer.spotify.com/dashboard (needs Premium), add the redirect URI
+# http://127.0.0.1:<port>/spotify/callback, paste its Client ID below, restart dock, then tap Connect in the app.
+spotify:
+  client_id: ""

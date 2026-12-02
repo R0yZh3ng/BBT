@@ -155,3 +155,83 @@ def test_running_url_opens_existing_ui_instead_of_respawning(monkeypatch):
     monkeypatch.setattr(launch, "is_up", lambda url: False)
     launch.launch(item, ["echo", "--new-window"])
     assert spawned[-1] == ["echo", "ui"]
+
+
+def test_spotify_flow(tmp_path, monkeypatch):
+    from dock import spotify as sp, launch
+    calls = []
+    def fake_http(url, data=None, headers=None):
+        calls.append((url, data, headers))
+        if url == sp.TOKEN:
+            return {"access_token": "AT", "refresh_token": "RT", "expires_in": 3600}
+        if "/me/playlists" in url:
+            return {"items": [{"id": "p1", "uri": "spotify:playlist:" + "a" * 22, "name": "Mix", "owner": {"display_name": "me"}, "images": [{"url": "big"}, {"url": "small"}]}, None], "next": None}
+        if "/me/albums" in url:
+            return {"items": [{"album": {"id": "a1", "uri": "spotify:album:" + "b" * 22, "name": "LP", "artists": [{"name": "X"}, {"name": "Y"}], "images": []}}], "next": None}
+        raise AssertionError(url)
+    monkeypatch.setattr(sp, "_http", fake_http)
+    opened = []
+    monkeypatch.setattr(launch, "launch", lambda item, browser=None: opened.append(item["url"]) or {"ok": True, "output": ""})
+    played = []
+    monkeypatch.setattr(sp.subprocess, "run", lambda argv, **k: played.append(argv) or type("R", (), {"returncode": 0})())
+    cfg = {**CFG, "port": 8787, "watchlist_file": str(tmp_path / "wl.json"), "spotify_token_file": str(tmp_path / "sp.json"), "spotify": {"client_id": "CID"}}
+    with TestClient(create_app(cfg, "secret", (Feed(), P({}), None))) as c:
+        st = c.get("/api/spotify/status", headers=h()).json()
+        assert st == {"configured": True, "connected": False, "redirect_uri": "http://127.0.0.1:8787/spotify/callback"}
+        assert c.get("/api/spotify/library/playlists", headers=h()).status_code == 409
+        assert c.post("/api/spotify/connect").status_code == 401
+        assert c.post("/api/spotify/connect", headers=h()).json()["ok"]
+        url = opened[0]
+        q = dict(x.split("=", 1) for x in url.split("?", 1)[1].split("&"))
+        assert q["code_challenge_method"] == "S256" and q["client_id"] == "CID"
+        assert c.get("/spotify/callback?code=C&state=forged").status_code == 400  # state must match
+        assert c.get(f"/spotify/callback?code=C&state={q['state']}").status_code == 200
+        assert c.get(f"/spotify/callback?code=C&state={q['state']}").status_code == 400  # one-time
+        tok_call = [x for x in calls if x[0] == sp.TOKEN][0]
+        assert tok_call[1]["grant_type"] == "authorization_code" and "client_secret" not in tok_call[1]
+        pl = c.get("/api/spotify/library/playlists", headers=h()).json()["items"]
+        assert pl == [{"id": "p1", "uri": "spotify:playlist:" + "a" * 22, "name": "Mix", "sub": "me", "image": "small"}]
+        assert c.get("/api/spotify/library/albums", headers=h()).json()["items"][0]["sub"] == "X, Y"
+        assert c.get("/api/spotify/library/nope", headers=h()).status_code == 404
+        assert c.post("/api/spotify/play", json={"uri": "spotify:playlist:" + "a" * 22}, headers=h()).json()["ok"]
+        assert played[-1] == ["playerctl", "-p", "spotify", "open", "spotify:playlist:" + "a" * 22]
+        assert not c.post("/api/spotify/play", json={"uri": "file:///etc/passwd"}, headers=h()).json()["ok"]
+        assert not c.post("/api/spotify/play", json={"uri": "spotify:track:x; rm -rf"}, headers=h()).json()["ok"]
+
+
+def test_bluetooth_power_sequence(tmp_path, monkeypatch):
+    from dock import bluetooth as bt
+    st = {"powered": False, "blocked": True}
+    log = []
+    def fake_run(argv):
+        log.append(" ".join(argv))
+        out = ""
+        if argv[:2] == ["bluetoothctl", "show"]:
+            out = f"Controller AA:BB (public)\n\tPowered: {'yes' if st['powered'] else 'no'}\n"
+        elif argv[:2] == ["rfkill", "list"]:
+            out = f"0: hci0: Bluetooth\n\tSoft blocked: {'yes' if st['blocked'] else 'no'}\n"
+        elif argv[:2] == ["rfkill", "unblock"]:
+            st["blocked"] = False
+        elif argv[:2] == ["rfkill", "block"]:
+            st["blocked"] = True
+        elif argv[:3] == ["bluetoothctl", "power", "on"]:
+            if not st["blocked"]:  # real behaviour: cannot power on while rfkill-blocked
+                st["powered"] = True
+        elif argv[:3] == ["bluetoothctl", "power", "off"]:
+            st["powered"] = False
+        return type("R", (), {"returncode": 0, "stdout": out})()
+    monkeypatch.setattr(bt, "_run", fake_run)
+    monkeypatch.setattr(bt.shutil, "which", lambda n: "/usr/bin/" + n)
+    monkeypatch.setattr(bt.time, "sleep", lambda s: None)
+    cfg = {**CFG, "watchlist_file": str(tmp_path / "wl.json")}
+    with TestClient(create_app(cfg, "secret", (Feed(), P({}), None))) as c:
+        assert c.post("/api/bluetooth/on").status_code == 401
+        assert c.get("/api/bluetooth", headers=h()).json() == {"available": True, "powered": False, "blocked": True, "reason": ""}
+        r = c.post("/api/bluetooth/toggle", headers=h()).json()  # blocked + off -> must unblock first
+        assert r["ok"] and r["powered"] and not r["blocked"]
+        assert log.index("rfkill unblock bluetooth") < log.index("bluetoothctl power on")
+        r = c.post("/api/bluetooth/toggle", headers=h()).json()
+        assert r["ok"] and not r["powered"] and r["blocked"]
+        assert c.post("/api/bluetooth/nope", headers=h()).status_code == 404
+    monkeypatch.setattr(bt.shutil, "which", lambda n: None)
+    assert bt.state()["available"] is False
