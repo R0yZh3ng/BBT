@@ -16,7 +16,7 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import player
+from . import launch, player
 from .futu_src import FutuSource
 from .quotes import Poller, QuoteFeed
 
@@ -30,9 +30,13 @@ def load_config(path: Path | None = None) -> dict:
     if not path.exists():
         path = ROOT / "config.example.yaml"
     cfg = yaml.safe_load(path.read_text())
-    ids = [c["id"] for c in cfg.get("commands", [])]
-    if len(ids) != len(set(ids)):
-        raise ValueError("duplicate command ids in config")
+    for key in ("commands", "launchers"):
+        ids = [c["id"] for c in cfg.get(key, [])]
+        if len(ids) != len(set(ids)):
+            raise ValueError(f"duplicate {key} ids in config")
+        for c in cfg.get(key, []):
+            if key == "launchers" and not (c.get("url") or c.get("argv")):
+                raise ValueError(f"launcher {c['id']!r} needs a url or argv")
     return cfg
 
 
@@ -93,6 +97,7 @@ def create_app(cfg: dict, token: str, pollers=None) -> FastAPI:
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     commands = {c["id"]: c for c in cfg.get("commands", [])}
+    launchers = {l["id"]: l for l in cfg.get("launchers", [])}
     wl_file = Path(cfg.get("watchlist_file") or ROOT / "data" / "watchlist.json")
     watch = load_watchlist(cfg, wl_file)
     if hasattr(feed, "symbols"):
@@ -239,6 +244,17 @@ def create_app(cfg: dict, token: str, pollers=None) -> FastAPI:
         except subprocess.TimeoutExpired:
             return {"ok": False, "output": "timed out"}
         return {"ok": p.returncode == 0, "output": (p.stdout + p.stderr).strip()[:500]}
+
+    @app.get("/api/launchers", dependencies=[Depends(auth)])
+    def list_launchers() -> list[dict]:
+        return [{k: l.get(k) for k in ("id", "label", "icon")} for l in launchers.values()]
+
+    @app.post("/api/launch/{lid}", dependencies=[Depends(auth)])
+    def do_launch(lid: str) -> dict:
+        item = launchers.get(lid)
+        if item is None:
+            raise HTTPException(404, "unknown launcher")
+        return launch.launch(item, cfg.get("browser"))
 
     @app.get("/api/status", dependencies=[Depends(auth)])
     def status() -> dict:

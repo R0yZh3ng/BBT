@@ -92,6 +92,15 @@
   .edit .tile .x{display:block}.edit .tile{animation:wig .25s infinite alternate}
   @keyframes wig{from{transform:rotate(-.6deg)}to{transform:rotate(.6deg)}}
   .add{align-items:center;justify-content:center;border-style:dashed;color:var(--mut);font-size:28px;display:flex}
+  #sheet{display:none;position:fixed;inset:0;z-index:28;background:rgba(0,0,0,.6);align-items:flex-end}
+  #sheet.show{display:flex}
+  #shbox{width:100%;background:#14161a;border-radius:22px 22px 0 0;border-top:1px solid #2d3139;padding:14px 14px calc(env(safe-area-inset-bottom) + 16px);max-height:80%;overflow-y:auto}
+  .shh{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:17px;margin:0 4px 12px}
+  #shx{border:0;background:#25282f;color:var(--fg);width:34px;height:34px;border-radius:17px;font-size:16px}
+  #shgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+  .ltile{border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:16px;padding:16px 8px 12px;display:flex;flex-direction:column;align-items:center;gap:8px;font:600 14px -apple-system,system-ui,sans-serif;min-height:92px}
+  .ltile:active{background:var(--acc);transform:scale(.97)}
+  .ltile svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.ltile svg .f{fill:currentColor;stroke:none}
   #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,-90px);background:#25282f;padding:8px 16px;border-radius:20px;font-size:13px;transition:transform .25s;max-width:90%;z-index:50}
   #toast.show{transform:translate(-50%,0)}
   /* Lyrics */
@@ -135,6 +144,7 @@
 <div id="ly"><div id="lyh"><img id="lyart" alt=""><div><b id="lyt"></b><span id="lya"></span></div><button id="lyx">✕</button></div>
   <div id="lines"></div>
   <div id="lyc"><button class="k" id="lpv"></button><button class="k" id="lpp"></button><button class="k" id="lnx"></button></div></div>
+<div id="sheet"><div id="shbox"><div class="shh"><span>Quick open</span><button id="shx">✕</button></div><div id="shgrid"></div></div></div>
 <div id="toast"></div>
 <div id="hint"><b>Not fullscreen yet.</b> Tap <svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4M5 12v8h14v-8"/></svg> Share → <b>Add to Home Screen</b>, then open <b>Dock</b> from your Home Screen.<button id="hx">Got it</button></div>
 <div id="lock"><div>Paste the link printed by <b>&nbsp;dock&nbsp;</b> (or just the token after /s/).<br>Needed once per install.<br><input id="tk" placeholder="http://…/s/token" autocapitalize="off" autocorrect="off" spellcheck="false" style="user-select:text;-webkit-user-select:text;margin-top:14px;width:min(420px,80vw);padding:10px 12px;border-radius:10px;border:1px solid #2a2d34;background:#15171b;color:#f2f3f5;font-size:16px"><br><button id="tkgo" style="margin-top:10px;border:0;background:#0a84ff;color:#fff;border-radius:8px;padding:8px 18px;font:600 15px -apple-system,system-ui,sans-serif">Connect</button><div id="tkmsg" style="margin-top:12px;min-height:18px;font-size:13px;color:#ff453a"></div></div></div>
@@ -181,6 +191,16 @@
     camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
     left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>',
     screen: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+    grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+    notion: '<rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="M9 16.5v-9l6 9v-9"/>',
+    doc: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
+    music: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+    globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+    folder: '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>',
+    book: '<path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2z"/><path d="M4 19V5M9 8h6"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/>',
+    cal: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>',
+    code: '<path d="M9 7l-5 5 5 5M15 7l5 5-5 5M13.5 5l-3 14"/>',
     clip: '<rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3h6v2M9 11h6M9 15h4"/>',
     term: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10l3 2-3 2M12 15h5"/>', bolt: '<path class="f" d="M13 2L4 14h7l-1 8 9-12h-7z"/>'
   };
@@ -338,6 +358,20 @@
     np.position = t; npAt = Date.now(); curIdx = -1; tick();  // optimistic: highlight immediately
     api('/api/player/seek/' + t, {method: 'POST'}).then(r => { if (!r.ok) toast('Can’t seek this player'); setTimeout(nowplaying, 400); }).catch(() => toast('PC unreachable'));
   };
+  // ---------- quick open: launch apps / sites on the PC's current workspace ----------
+  let launchers = null;
+  const closeSheet = () => $('sheet').classList.remove('show');
+  async function openSheet() {
+    $('sheet').classList.add('show');
+    if (!launchers) { try { launchers = await api('/api/launchers'); } catch (e) { toast('PC unreachable'); return closeSheet(); } }
+    $('shgrid').innerHTML = launchers.length ? launchers.map(l => `<button class="ltile" data-l="${esc(l.id)}">${svg(l.icon || 'globe')}<span>${esc(l.label)}</span></button>`).join('') : '<div class="note">No launchers in config.yaml</div>';
+  }
+  $('shx').onclick = closeSheet; $('sheet').onclick = e => { if (e.target.id === 'sheet') closeSheet(); };
+  $('shgrid').onclick = async e => {
+    const t = e.target.closest('[data-l]'); if (!t) return; buzz(); closeSheet();
+    const l = launchers.find(x => x.id === t.dataset.l); toast('Opening ' + l.label + '…');
+    try { const r = await api('/api/launch/' + l.id, {method: 'POST'}); toast(r.ok ? l.label + ' opened on PC' : l.label + ': ' + (r.output || 'failed')); } catch (e) { toast('PC unreachable'); }
+  };
   const openLy = o => { $('ly').classList.toggle('show', o); curIdx = -1; if (o) tick(); };
   function layout() {
     const h = document.querySelector('header').getBoundingClientRect(), b = $('bar').getBoundingClientRect(), r = document.documentElement.style;
@@ -366,6 +400,8 @@
       };
       $('keys').appendChild(b);
     });
+    const lb = document.createElement('button'); lb.className = 'k'; lb.innerHTML = svg('grid'); lb.setAttribute('aria-label', 'Quick open');
+    lb.onclick = () => { buzz(); openSheet(); }; $('keys').prepend(lb);
     const cb = document.createElement('button'); cb.className = 'k'; cb.innerHTML = svg('clip'); cb.setAttribute('aria-label', 'Send text to PC clipboard');
     cb.onclick = async () => { buzz(); const t = prompt('Text to copy to the PC clipboard'); if (!t) return; try { const r = await api('/api/clipboard', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({text: t})}); toast(r.ok ? 'Copied to PC ✓' : 'Clipboard: ' + r.output); } catch (e) { toast('PC unreachable'); } };
     $('keys').appendChild(cb);

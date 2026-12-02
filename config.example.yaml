@@ -27,3 +27,24 @@ commands:
   - {id: shot,  label: Screenshot, icon: camera, argv: [sh, -c, 'mkdir -p ~/Pictures && grim ~/Pictures/dock-$(date +%s).png']}
   - {id: wsl,   label: Desktop ←, icon: left,  argv: [hyprctl, dispatch, workspace, e-1]}
   - {id: wsr,   label: Desktop →, icon: right, argv: [hyprctl, dispatch, workspace, e+1]}
+
+# Quick-open sheet (the grid key on the bar). Opens on the PC workspace you're on right now.
+# url: opens in a new window of your default browser (override with browser: [chromium, --new-window]).
+# argv: runs a program; window_class: if that app is already open, its window is pulled to the
+# current workspace instead of starting a second copy. running_url: if that local server is already up, open it
+# instead of starting another. icon = notion | doc | music | term | globe | bolt | book | mail | cal | code | folder
+launchers:
+  - {id: todo,     label: TODO,        icon: notion, url: "https://app.notion.com/p/TODO-Home-0e1ac9d38c4983159311015544832530"}
+  - {id: jobs,     label: Job Tracker, icon: doc,    url: "https://app.notion.com/p/Job-Internship-Tracker-Summer-post-Promethe-41aac9d38c49802dbb20e05bf229676d"}
+  - {id: spotify,  label: Spotify,     icon: music,  argv: [spotify], window_class: spotify}
+  - {id: notifier, label: Notifier UI, icon: term,   argv: [kitty, --hold, --directory, "~/Posting-Notifier", uv, run, notifier, ui], running_url: "http://127.0.0.1:8765"}
+  - {id: workday,  label: UBC Workday, icon: doc,    url: "https://wd10.myworkday.com/ubc/"}
+  - {id: canvas,   label: Canvas,      icon: book,   url: "https://canvas.ubc.ca/"}
+  - {id: gmail,    label: Gmail,       icon: mail,   url: "https://mail.google.com/"}
+  - {id: cal,      label: Calendar,    icon: cal,    url: "https://calendar.google.com/"}
+  - {id: drive,    label: Drive,       icon: globe,  url: "https://drive.google.com/"}
+  - {id: github,   label: GitHub,      icon: code,   url: "https://github.com/R0yZh3ng"}
+  - {id: linkedin, label: LinkedIn,    icon: globe,  url: "https://www.linkedin.com/jobs/"}
+  - {id: claude,   label: Claude,      icon: bolt,   url: "https://claude.ai/new"}
+  - {id: term,     label: Terminal,    icon: term,   argv: [kitty]}
+  - {id: files,    label: Files,       icon: folder, argv: [dolphin]}
