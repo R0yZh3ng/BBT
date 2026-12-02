@@ -31,7 +31,8 @@ def yahoo_fetch(symbols: list[str]) -> dict[str, dict]:
     out: dict[str, dict] = {}
     for y, orig in ymap.items():
         try:
-            closes = (df[y] if len(ys) > 1 else df)["Close"].dropna()
+            sub = df[y] if (hasattr(df.columns, "levels") and y in df.columns.get_level_values(0)) else df
+            closes = sub["Close"].dropna()
             if closes.empty:
                 continue
             pc = yf.Ticker(y).fast_info.get("previousClose") or float(closes.iloc[0])
@@ -50,14 +51,17 @@ class QuoteFeed:
         self.source = "yahoo"
 
     def __call__(self) -> dict[str, dict]:
+        return self.fetch(list(self.symbols))
+
+    def fetch(self, symbols: list[str]) -> dict[str, dict]:
         out: dict[str, dict] = {}
-        rest = list(self.symbols)
+        rest = list(symbols)
         if self.futu:
-            fs = [s for s in self.symbols if is_futu_symbol(s)]
+            fs = [s for s in symbols if is_futu_symbol(s)]
             try:
                 if fs:
                     out.update(self.futu.quotes(fs))
-                    rest = [s for s in self.symbols if s not in out]
+                    rest = [s for s in symbols if s not in out]
                     self.source = "futu"
             except Exception:
                 self.source = "yahoo"
@@ -76,6 +80,13 @@ class Poller:
         self.error: str | None = None
         self._stop = threading.Event()
 
+    def poll_once(self) -> None:
+        try:
+            self.data = self.fn()
+            self.updated, self.error = time.time(), None
+        except Exception as e:
+            self.error = str(e)
+
     def start(self) -> None:
         threading.Thread(target=self._loop, daemon=True).start()
 
@@ -84,9 +95,5 @@ class Poller:
 
     def _loop(self) -> None:
         while not self._stop.is_set():
-            try:
-                self.data = self.fn()
-                self.updated, self.error = time.time(), None
-            except Exception as e:
-                self.error = str(e)
+            self.poll_once()
             self._stop.wait(self.every)

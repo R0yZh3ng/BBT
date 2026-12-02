@@ -81,3 +81,20 @@ def test_token_path_serves_page(client):
 def test_token_page_bakes_token_into_manifest_link(client):
     assert 'href="/manifest.webmanifest?t=secret"' in client.get("/s/secret").text
     assert "?t=" not in client.get("/s/wrong").text.split('rel="manifest"')[1].split(">")[0]
+
+
+def test_watchlist_add_remove_persist(tmp_path):
+    class F:
+        source = "yahoo"; symbols = None
+        def fetch(self, syms): return {s: {"symbol": s, "price": 1} for s in syms if s != "US.NOPE"}
+    cfg = {**CFG, "watchlist_file": str(tmp_path / "wl.json")}
+    with TestClient(create_app(cfg, "secret", (F(), P({}), None))) as c:
+        r = c.post("/api/watchlist", json={"symbol": "nvda"}, headers=h())
+        assert r.json()["watchlist"] == ["US.SPY", "US.NVDA"]
+        assert c.post("/api/watchlist", json={"symbol": "700"}, headers=h()).json()["symbol"] == "HK.00700"
+        assert c.post("/api/watchlist", json={"symbol": "nope"}, headers=h()).status_code == 404
+        assert c.post("/api/watchlist", json={"symbol": "a b;"}, headers=h()).status_code == 400
+        assert c.post("/api/watchlist", json={"symbol": "x"}).status_code == 401
+        assert c.delete("/api/watchlist/US.SPY", headers=h()).json()["watchlist"] == ["US.NVDA", "HK.00700"]
+    with TestClient(create_app(cfg, "secret", (F(), P({}), None))) as c:  # reloaded from disk
+        assert c.get("/api/quotes", headers=h()).json()["watchlist"] == ["US.NVDA", "HK.00700"]

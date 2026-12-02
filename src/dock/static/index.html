@@ -18,7 +18,7 @@
   header{display:flex;align-items:center;gap:12px;padding:8px 16px 4px}
   #clock{font-size:32px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-1px}
   #seg{margin-left:auto;display:flex;background:#15171b;border-radius:9px;padding:2px}
-  #seg button{border:0;background:none;color:var(--mut);font:600 13px inherit;font-family:inherit;padding:6px 14px;border-radius:7px}
+  #seg button{border:0;background:none;color:var(--mut);font:600 13px inherit;font-family:inherit;padding:6px 10px;border-radius:7px}
   #seg button.on{background:#2a2d34;color:var(--fg)}
   #sys{text-align:right;font-size:11px;color:var(--mut);line-height:1.3;font-variant-numeric:tabular-nums}
   #dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mut);margin-right:4px}
@@ -33,7 +33,38 @@
   .up{color:var(--up)}.dn{color:var(--dn)}
   .flash-up{animation:fu .9s}.flash-dn{animation:fd .9s}
   @keyframes fu{from{background:#12301f}}@keyframes fd{from{background:#3a1515}}
-  #pf{display:none}
+  :root{--ora:#ff9f0a}
+  #pf,#ck,#tt{display:none}
+  #ck,#tt{height:100%;container-type:size;flex-direction:column;align-items:center;justify-content:center;text-align:center;position:relative}
+  #ck{font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;color:var(--ora)}
+  body.night #ck,body.night #tt{--ora:#b3261e;opacity:.75}
+  #cdig{display:flex;align-items:center;justify-content:center;font-weight:700;font-variant-numeric:tabular-nums;line-height:.95;letter-spacing:-.03em;font-size:min(33cqw,46cqh)}
+  #cc{padding:0 .02em;position:relative;top:-.04em}
+  #ck.stack #cdig{flex-direction:column;font-size:min(44cqw,36cqh)}#ck.stack #cc{display:none}
+  #ck.analog #cdig{display:none}#cana{display:none;width:min(80cqw,72cqh);height:min(80cqw,72cqh)}#ck.analog #cana{display:block}
+  #date{margin-top:2cqh;font-size:max(14px,min(5cqw,5cqh));font-weight:600;letter-spacing:.08em;text-transform:uppercase;opacity:.9}
+  #nightb{position:absolute;top:2px;right:6px;border:0;background:none;color:var(--ora);padding:8px;opacity:.7;display:flex}
+  #tring{width:min(70cqw,40cqh);height:min(70cqw,40cqh);position:relative}
+  #tring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+  #tmd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:ui-rounded,system-ui,sans-serif;font-size:min(17cqw,13cqh);font-weight:700;font-variant-numeric:tabular-nums;color:var(--ora)}
+  #tmd.done{color:var(--dn);animation:fd .6s infinite alternate}
+  .chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 0 6px}
+  .chips button,#tmctl button{border:0;border-radius:12px;background:#1c1e24;color:var(--fg);font:600 15px -apple-system,system-ui,sans-serif;padding:9px 13px}
+  .chips button:active,#tmctl button:active{background:var(--acc)}
+  #tmctl{display:flex;gap:10px;justify-content:center}#tmctl #tgo{background:var(--ora);color:#000;min-width:110px}
+  #tmin{width:84px;padding:10px;border-radius:10px;border:1px solid #2a2d34;background:#15171b;color:var(--fg);font-size:16px;text-align:center;user-select:text;-webkit-user-select:text}
+  /* split view: lyrics in one half, whichever tab is active in the other */
+  header{flex-wrap:nowrap}#sys{white-space:nowrap}
+  #srcnote{display:none;color:var(--mut);font-size:11px;padding:0 4px 6px}
+  @media (max-width:640px){#sys{display:none}#srcnote{display:block}header{gap:8px;padding:8px 10px 4px}#clock{font-size:26px}}
+  #splitb{flex:none;border:0;background:#15171b;color:var(--mut);border-radius:9px;width:34px;height:30px;display:flex;align-items:center;justify-content:center}
+  #splitb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  body.split #splitb{background:var(--acc);color:#fff}
+  body.split #ly{display:flex;inset:auto;top:var(--top);left:0;right:0;bottom:var(--bot);padding:0;z-index:5}
+  body.split #lines{padding:10vh 20px;min-height:0}body.split #lines p{font-size:20px;margin-bottom:12px}
+  body.split #ly{overflow:hidden}body.split #ly .k{width:42px;height:42px;border-radius:21px}body.split #lyc{padding:4px 0 6px;gap:14px}body.split #lyh{padding:6px 14px}body.split #lyh img{width:36px;height:36px}
+  @media (orientation:landscape){body.split #ly{right:50%}body.split main{margin-left:50%}}
+  @media (orientation:portrait){body.split #ly{bottom:calc(var(--bot) + var(--avail)/2)}body.split main{margin-top:calc(var(--avail)/2)}}
   #sum{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:8px}
   #sum .big{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}#sum .l{font-size:12px;color:var(--mut)}
   .pos{display:grid;grid-template-columns:1fr auto;gap:2px 10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:6px;font-variant-numeric:tabular-nums}
@@ -54,6 +85,14 @@
   #keys .k{height:54px;flex:0 0 46px}
   #np .k{height:54px;width:40px;background:none}
   #lyr{background:#1c1e24}
+  .tile{position:relative}
+  .tile .x{display:none;position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;background:var(--dn);color:#fff;font:700 15px/24px sans-serif;text-align:center;z-index:2}
+  .edit .tile .x{display:block}.edit .tile{animation:wig .25s infinite alternate}
+  @keyframes wig{from{transform:rotate(-.6deg)}to{transform:rotate(.6deg)}}
+  .add{align-items:center;justify-content:center;border-style:dashed;color:var(--mut);font-size:28px;display:flex}
+  #addrow{display:none;gap:8px;padding:4px 10px 8px}#addrow input{flex:1;min-width:0;user-select:text;-webkit-user-select:text;padding:10px 12px;border-radius:10px;border:1px solid #2a2d34;background:#15171b;color:var(--fg);font-size:16px}
+  #addrow button{border:0;border-radius:10px;background:var(--acc);color:#fff;font:600 15px -apple-system,system-ui,sans-serif;padding:0 16px}
+  #edit{border:0;background:none;color:var(--acc);font:600 13px -apple-system,system-ui,sans-serif;padding:6px 8px}
   #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,-90px);background:#25282f;padding:8px 16px;border-radius:20px;font-size:13px;transition:transform .25s;max-width:90%;z-index:30}
   #toast.show{transform:translate(-50%,0)}
   /* Lyrics */
@@ -76,8 +115,16 @@
 </style>
 </head>
 <body>
-<header><div id="clock">--:--</div><div id="seg"><button class="on" data-v="grid">Watch</button><button data-v="pf">Portfolio</button></div><div id="sys"><span id="dot"></span><span id="src"></span><br><span id="stat"></span></div></header>
-<main><div id="grid"></div><div id="pf"></div></main>
+<header><div id="clock">--:--</div><div id="seg"><button class="on" data-v="grid">Watch</button><button data-v="pf">Portfolio</button><button data-v="ck">Clock</button><button data-v="tt">Timer</button></div><button id="splitb" aria-label="Split: lyrics + this tab"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg></button><div id="sys"><span id="dot"></span><span id="src"></span><br><span id="stat"></span></div></header>
+<main id="main"><div id="srcnote"></div><div id="addrow"><input id="addin" placeholder="Ticker: NVDA, 700, 600519.SS, BTC-USD" autocapitalize="characters" autocorrect="off" spellcheck="false"><button id="addgo">Add</button></div><div id="grid"></div><div id="pf"></div>
+  <div id="ck"><button id="nightb" aria-label="Night mode"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg></button>
+    <div id="cdig"><span id="ch"></span><span id="cc">:</span><span id="cm"></span></div>
+    <svg id="cana" viewBox="-100 -100 200 200"><g id="cticks"></g><line id="hh" x1="0" y1="0" x2="0" y2="-46" stroke="#f2f3f5" stroke-width="5" stroke-linecap="round"/><line id="mh" x1="0" y1="0" x2="0" y2="-72" stroke="#f2f3f5" stroke-width="3.5" stroke-linecap="round"/><line id="sh" x1="0" y1="12" x2="0" y2="-80" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle r="4" fill="currentColor"/></svg>
+    <div id="date"></div></div>
+  <div id="tt"><div id="tring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" fill="none" stroke="#1c1e24" stroke-width="10"/><circle id="tarc" cx="100" cy="100" r="92" fill="none" stroke="var(--ora)" stroke-width="10" stroke-linecap="round" stroke-dasharray="578.05" stroke-dashoffset="0"/></svg><div id="tmd">5:00</div></div>
+    <div class="chips"><button data-m="1">1m</button><button data-m="5">5m</button><button data-m="10">10m</button><button data-m="25">25m</button><button data-m="60">1h</button><input id="tmin" type="number" inputmode="decimal" min="0" placeholder="min"></div>
+    <div id="tmctl"><button id="tgo">Start</button><button id="trs">Reset</button></div></div>
+</main>
 
 <div id="bar">
   <div id="np"><div id="art"></div><div id="meta"><div id="t">Nothing playing</div><div id="a"></div></div>
@@ -116,7 +163,7 @@
     return;
   }
   $('mf').href = '/manifest.webmanifest?t=' + encodeURIComponent(token);
-  const api = (p, o = {}) => document.hidden && !o.method ? Promise.reject(new Error('hidden')) : fetch(p, {...o, headers: {'x-token': token}}).then(r => { if (r.status === 401) { delete localStorage.dockToken; location.href = '/'; } return r.json(); });
+  const api = (p, o = {}) => document.hidden && !o.method ? Promise.reject(new Error('hidden')) : fetch(p, {...o, headers: {...o.headers, 'x-token': token}}).then(r => { if (r.status === 401) { delete localStorage.dockToken; location.href = '/'; } return r.json(); });
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
   const ICON = {
@@ -128,6 +175,13 @@
     voldn: '<path class="f" d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 010 6"/>',
     mute: '<path class="f" d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/>',
     moon: '<path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>',
+    sundim: '<circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2"/>',
+    mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/>',
+    camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+    left: '<path d="M15 5l-7 7 7 7"/>', right: '<path d="M9 5l7 7-7 7"/>',
+    screen: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
+    clip: '<rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3h6v2M9 11h6M9 15h4"/>',
     term: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 10l3 2-3 2M12 15h5"/>', bolt: '<path class="f" d="M13 2L4 14h7l-1 8 9-12h-7z"/>'
   };
   const svg = n => `<svg viewBox="0 0 24 24">${ICON[n] || ICON.bolt}</svg>`;
@@ -140,16 +194,36 @@
     const lo = Math.min(...a), hi = Math.max(...a), r = hi - lo || 1;
     return `<svg class="sp" viewBox="0 0 100 26" preserveAspectRatio="none"><polyline points="${a.map((v, i) => `${(i / (a.length - 1) * 100).toFixed(1)},${(24 - (v - lo) / r * 22).toFixed(1)}`).join(' ')}" fill="none" stroke="${up ? 'var(--up)' : 'var(--dn)'}" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
   }
+  let editing = false, futuInfo = {};
+  $('src').onclick = $('srcnote').onclick = () => toast(futuInfo.enabled ? (futuInfo.error ? 'Futu: ' + futuInfo.error : 'Futu OK') : 'Futu disabled in config.yaml');
+  const openAdd = () => { $('addrow').style.display = 'flex'; $('addin').focus(); };
+  async function addSym() {
+    const v = $('addin').value.trim(); if (!v) return;
+    toast('Adding ' + v.toUpperCase() + '…');
+    const r = await fetch('/api/watchlist', {method: 'POST', headers: {'x-token': token, 'content-type': 'application/json'}, body: JSON.stringify({symbol: v})});
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { toast(d.detail || 'Failed'); return; }
+    $('addin').value = ''; $('addrow').style.display = 'none'; toast(d.symbol + ' added'); quotes.sig = null; quotes();
+  }
+  $('addgo').onclick = addSym; $('addin').onkeydown = e => e.key === 'Enter' && addSym();
+  const toggleEdit = () => { editing = !editing; $('grid').classList.toggle('edit', editing); quotes.sig = null; quotes(); };
+  $('grid').onclick = async e => {
+    if (e.target.closest('#addtile')) return openAdd();
+    if (e.target.closest('#edittile')) return toggleEdit();
+    const x = e.target.closest('[data-x]'); if (!x) return;
+    buzz(); await fetch('/api/watchlist/' + encodeURIComponent(x.dataset.x), {method: 'DELETE', headers: {'x-token': token}});
+    quotes.sig = null; quotes();
+  };
   async function quotes() {
     try {
       const d = await api('/api/quotes');
-      $('dot').className = d.source === 'futu' ? 'futu' : ''; $('src').textContent = d.source === 'futu' ? 'Futu' : 'Yahoo';
-      const sig = JSON.stringify(d.quotes.map(q => [q.symbol, q.price, q.spark.length])); if (sig === quotes.sig) return; quotes.sig = sig;
+      futuInfo = d.futu || {}; $('dot').className = d.source === 'futu' ? 'futu' : ''; $('src').textContent = $('srcnote').textContent = d.source === 'futu' ? 'Futu live' : (futuInfo.enabled ? 'Yahoo · Futu offline' : 'Yahoo');
+      const sig = JSON.stringify([editing, d.quotes.map(q => [q.symbol, q.price, q.spark.length])]); if (sig === quotes.sig) return; quotes.sig = sig;
       $('grid').innerHTML = d.quotes.map(q => {
         const up = q.pct >= 0, cls = up ? 'up' : 'dn', p = last[q.symbol];
         const f = p != null && p !== q.price ? (q.price > p ? 'flash-up' : 'flash-dn') : ''; last[q.symbol] = q.price;
-        return `<div class="tile ${f}"><span class="sym">${esc(q.symbol.replace(/^[A-Z]{2}\./, ''))}</span><span class="pct ${cls}">${up ? '+' : ''}${q.pct.toFixed(2)}%</span><span class="nm">${esc(q.name)}</span><span class="px">${fmt(q.price)}</span>${spark(q.spark, up)}</div>`;
-      }).join('') || '<div class="note">Loading quotes…</div>';
+        return `<div class="tile ${f}" data-s="${esc(q.symbol)}"><span class="x" data-x="${esc(q.symbol)}">×</span><span class="sym">${esc(q.symbol.replace(/^[A-Z]{2}\./, ''))}</span><span class="pct ${cls}">${up ? '+' : ''}${q.pct.toFixed(2)}%</span><span class="nm">${esc(q.name)}</span><span class="px">${fmt(q.price)}</span>${spark(q.spark, up)}</div>`;
+      }).join('') + '<div class="tile add" id="addtile">+</div><div class="tile add" id="edittile" style="font-size:16px;font-weight:600">' + (editing ? 'Done' : 'Edit') + '</div>';
     } catch (e) {}
   }
   async function portfolio() {
@@ -164,13 +238,63 @@
   }
   document.querySelectorAll('#seg button').forEach(b => b.onclick = () => {
     document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x === b));
-    $('grid').style.display = b.dataset.v === 'grid' ? 'grid' : 'none'; $('pf').style.display = b.dataset.v === 'pf' ? 'block' : 'none';
-    if (b.dataset.v === 'pf') portfolio();
+    const v = b.dataset.v;
+    $('grid').style.display = v === 'grid' ? 'grid' : 'none'; $('pf').style.display = v === 'pf' ? 'block' : 'none'; $('ck').style.display = v === 'ck' ? 'flex' : 'none'; $('tt').style.display = v === 'tt' ? 'flex' : 'none';
+    $('main').style.overflowY = v === 'ck' || v === 'tt' ? 'hidden' : 'auto';
+    if (v !== 'grid') $('addrow').style.display = 'none';
+    if (v === 'pf') portfolio();
   });
 
   // ---------- system / clock / toast ----------
   async function sys() { try { const s = await api('/api/status'); $('stat').textContent = `${s.host} · CPU ${s.cpu.toFixed(0)}% · RAM ${s.mem.toFixed(0)}%`; } catch (e) { $('stat').textContent = 'PC offline'; } }
-  const clock = () => $('clock').textContent = new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hour12: false});
+  $('clock').onclick = () => { buzz(); document.querySelector('#seg button[data-v=ck]').click(); };
+  // ---------- StandBy-style clock ----------
+  const ckEl = $('ck'), styles = ['', 'stack', 'analog'];
+  let ckStyle = +localStorage.ckStyle || 0;
+  const applyCk = () => { ckEl.className = styles[ckStyle]; };
+  applyCk();
+  $('cticks').innerHTML = Array.from({length: 60}, (_, i) => { const big = i % 5 === 0, a = i * 6 * Math.PI / 180, r1 = big ? 86 : 91, r2 = 96; return `<line x1="${(Math.sin(a) * r1).toFixed(2)}" y1="${(-Math.cos(a) * r1).toFixed(2)}" x2="${(Math.sin(a) * r2).toFixed(2)}" y2="${(-Math.cos(a) * r2).toFixed(2)}" stroke="${big ? '#f2f3f5' : '#555'}" stroke-width="${big ? 2.4 : 1}"/>`; }).join('');
+  ckEl.onclick = e => { if (e.target.id === 'nightb') return; buzz(); ckStyle = (ckStyle + 1) % styles.length; localStorage.ckStyle = ckStyle; applyCk(); };
+  const setNight = on => { document.body.classList.toggle('night', on); localStorage.dockNight = on ? 1 : ''; };
+  setNight(!!localStorage.dockNight);
+  $('nightb').onclick = () => { buzz(); setNight(!document.body.classList.contains('night')); };
+  $('clock').onclick = () => { buzz(); document.querySelector('#seg button[data-v=ck]').click(); };
+  const clock = () => {
+    const n = new Date(), t = n.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hour12: false});
+    $('clock').textContent = t;
+    $('ch').textContent = String(n.getHours()).padStart(2, '0'); $('cm').textContent = String(n.getMinutes()).padStart(2, '0');
+    $('date').textContent = n.toLocaleDateString([], {weekday: 'long', month: 'long', day: 'numeric'});
+    const s = n.getSeconds(), m = n.getMinutes() + s / 60, h = n.getHours() % 12 + m / 60;
+    $('hh').setAttribute('transform', `rotate(${h * 30})`); $('mh').setAttribute('transform', `rotate(${m * 6})`); $('sh').setAttribute('transform', `rotate(${s * 6})`);
+  };
+  // ---------- timer (end time kept in localStorage, so it survives reloads) ----------
+  let tmLen = +localStorage.tmLen || 300, tmEnd = +localStorage.tmEnd || 0, tmLeft = 0, alarm = 0;
+  const mmss = sec => { sec = Math.max(0, Math.ceil(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
+  function beep() {
+    try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value = 880; g.gain.value = .3; o.start(); o.stop(a.currentTime + .25); } catch (e) {}
+    navigator.vibrate && navigator.vibrate([200, 100, 200]);
+  }
+  function tmRender() {
+    const running = tmEnd > 0, left = running ? (tmEnd - Date.now()) / 1000 : (tmLeft || tmLen);
+    if (running && left <= 0) { tmEnd = 0; localStorage.tmEnd = 0; tmLeft = 0; alarm = Date.now() + 30000; toast('Timer done'); }
+    const ringing = alarm > Date.now();
+    if (ringing && Math.floor(Date.now() / 1000) !== tmRender.b) { tmRender.b = Math.floor(Date.now() / 1000); beep(); }
+    $('tarc').style.strokeDashoffset = 578.05 * (1 - Math.max(0, Math.min(1, (ringing ? 0 : left) / tmLen)));
+    $('tmd').textContent = mmss(ringing ? 0 : left); $('tmd').classList.toggle('done', ringing);
+    $('tgo').textContent = ringing ? 'Stop' : running ? 'Pause' : (tmLeft ? 'Resume' : 'Start');
+  }
+  function tmSet(sec) { tmLen = sec; localStorage.tmLen = sec; tmEnd = 0; localStorage.tmEnd = 0; tmLeft = 0; alarm = 0; tmRender(); }
+  document.querySelectorAll('#tt .chips button').forEach(b => b.onclick = () => { buzz(); tmSet(b.dataset.m * 60); });
+  $('tmin').onchange = () => { const m = parseFloat($('tmin').value); if (m > 0) tmSet(Math.round(m * 60)); $('tmin').value = ''; };
+  $('trs').onclick = () => { buzz(); tmSet(tmLen); };
+  $('tgo').onclick = () => {
+    buzz(); try { new (window.AudioContext || window.webkitAudioContext)().resume(); } catch (e) {}  // unlock audio on a user tap
+    if (alarm > Date.now()) { alarm = 0; tmSet(tmLen); return; }
+    if (tmEnd) { tmLeft = (tmEnd - Date.now()) / 1000; tmEnd = 0; localStorage.tmEnd = 0; }
+    else { tmEnd = Date.now() + (tmLeft || tmLen) * 1000; localStorage.tmEnd = tmEnd; }
+    tmRender();
+  };
+  setInterval(tmRender, 250); tmRender();
   let tt; function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2200); }
   const buzz = () => navigator.vibrate && navigator.vibrate(8);
 
@@ -201,7 +325,7 @@
   function tick() {
     const p = pos();
     if (np.duration) $('prog').style.width = Math.min(100, p / np.duration * 100) + '%';
-    if (!$('ly').classList.contains('show') || !lyr.synced) return;
+    if (!($('ly').classList.contains('show') || document.body.classList.contains('split')) || !lyr.synced) return;
     let i = -1; for (let k = 0; k < lyr.lines.length; k++) { if (lyr.lines[k].t <= p + 0.25) i = k; else break; }
     if (i === curIdx) return; curIdx = i;
     const ps = $('lines').children;
@@ -209,7 +333,16 @@
     if (ps[i]) $('lines').scrollTo({top: ps[i].offsetTop - $('lines').clientHeight / 2 + ps[i].clientHeight / 2});
   }
   const openLy = o => { $('ly').classList.toggle('show', o); curIdx = -1; if (o) tick(); };
-  $('lyx').onclick = () => openLy(false);
+  function layout() {
+    const h = document.querySelector('header').getBoundingClientRect(), b = $('bar').getBoundingClientRect(), r = document.documentElement.style;
+    r.setProperty('--top', h.bottom + 'px'); r.setProperty('--bot', (innerHeight - b.top) + 'px'); r.setProperty('--avail', Math.max(0, b.top - h.bottom) + 'px');
+  }
+  const setSplit = on => { document.body.classList.toggle('split', on); localStorage.dockSplit = on ? 1 : ''; layout(); curIdx = -1; if (on) tick(); };
+  $('splitb').onclick = () => { buzz(); setSplit(!document.body.classList.contains('split')); };
+  addEventListener('resize', layout); addEventListener('orientationchange', () => setTimeout(layout, 200));
+  if (window.ResizeObserver) { const ro = new ResizeObserver(layout); ro.observe($('bar')); ro.observe(document.querySelector('header')); }
+  setSplit(!!localStorage.dockSplit);
+  $('lyx').onclick = () => document.body.classList.contains('split') ? setSplit(false) : openLy(false);
 
   // ---------- touch bar ----------
   $('pp').onclick = $('lpp').onclick = () => act('play-pause'); $('nx').onclick = $('lnx').onclick = () => act('next'); $('lpv').onclick = () => act('previous');
@@ -227,13 +360,16 @@
       };
       $('keys').appendChild(b);
     });
+    const cb = document.createElement('button'); cb.className = 'k'; cb.innerHTML = svg('clip'); cb.setAttribute('aria-label', 'Send text to PC clipboard');
+    cb.onclick = async () => { buzz(); const t = prompt('Text to copy to the PC clipboard'); if (!t) return; try { const r = await api('/api/clipboard', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({text: t})}); toast(r.ok ? 'Copied to PC ✓' : 'Clipboard: ' + r.output); } catch (e) { toast('PC unreachable'); } };
+    $('keys').appendChild(cb);
   }
 
   const standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
   if (!standalone && !localStorage.dockHintDone) $('hint').style.display = 'block';
   // Real Fullscreen API: Android/iPad/desktop. iPhone Safari has none, so there only Add to Home Screen works.
   const fsEl = document.documentElement, fsReq = fsEl.requestFullscreen || fsEl.webkitRequestFullscreen;
-  if (!standalone && fsReq) { $('clock').onclick = () => { if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else fsReq.call(fsEl).catch(() => {}); }; $('hint').style.display = 'none'; }
+  if (!standalone && fsReq) { $('date').onclick = e => { e.stopPropagation(); if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else fsReq.call(fsEl).catch(() => {}); }; $('hint').style.display = 'none'; }
   $('hx').onclick = () => { localStorage.dockHintDone = 1; $('hint').style.display = 'none'; };
   let wl; const wake = async () => { try { wl = await navigator.wakeLock.request('screen'); } catch (e) {} };
   document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && wake()); document.addEventListener('touchstart', wake, {once: true});

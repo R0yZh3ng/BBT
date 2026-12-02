@@ -15,10 +15,15 @@ futu:
 watchlist: [US.SPY, US.QQQ, US.NVDA, US.AAPL, US.TSLA, HK.00700, BTC-USD]
 
 # Touch Bar buttons. Each runs an argv list (no shell); the phone only sends the id.
-# icon = lock | volup | voldn | mute | moon | term | bolt
+# icon = lock | volup | voldn | mute | moon | term | bolt | sun | sundim | mic | camera | left | right | screen
 commands:
   - {id: lock,  label: Lock,  icon: lock,  argv: [loginctl, lock-session]}
   - {id: voldn, label: Vol −, icon: voldn, argv: [pactl, set-sink-volume, "@DEFAULT_SINK@", "-5%"]}
   - {id: volup, label: Vol +, icon: volup, argv: [pactl, set-sink-volume, "@DEFAULT_SINK@", "+5%"]}
   - {id: mute,  label: Mute,  icon: mute,  argv: [pactl, set-sink-mute, "@DEFAULT_SINK@", toggle]}
-  - {id: sleep, label: Sleep, icon: moon,  argv: [systemctl, suspend], confirm: true}
+  - {id: brup,  label: Bright +, icon: sun,    argv: [brightnessctl, set, "10%+"]}
+  - {id: brdn,  label: Bright −, icon: sundim, argv: [brightnessctl, set, "10%-"]}
+  - {id: mic,   label: Mic,      icon: mic,    argv: [pactl, set-source-mute, "@DEFAULT_SOURCE@", toggle]}
+  - {id: shot,  label: Screenshot, icon: camera, argv: [sh, -c, 'mkdir -p ~/Pictures && grim ~/Pictures/dock-$(date +%s).png']}
+  - {id: wsl,   label: Desktop ←, icon: left,  argv: [hyprctl, dispatch, workspace, e-1]}
+  - {id: wsr,   label: Desktop →, icon: right, argv: [hyprctl, dispatch, workspace, e+1]}

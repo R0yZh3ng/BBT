@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import hmac
+import json
+import re
 from contextlib import asynccontextmanager
 import secrets
 import socket
@@ -41,6 +43,33 @@ def load_token() -> str:
     return TOKEN_FILE.read_text().strip()
 
 
+def normalize_symbol(raw: str) -> str:
+    """'nvda' -> US.NVDA, '700' -> HK.00700, '600519.SS' -> SH.600519, BTC-USD stays."""
+    s = raw.strip().upper().replace(" ", "")
+    if not re.fullmatch(r"[A-Z0-9.\-=^]{1,15}", s):
+        raise ValueError("invalid symbol")
+    if s.startswith(("US.", "HK.", "SH.", "SZ.")):
+        return s
+    if m := re.fullmatch(r"(\d{1,5})(\.HK)?", s):
+        return "HK." + m[1].zfill(5)
+    if m := re.fullmatch(r"(\d{6})\.(SS|SH)", s):
+        return "SH." + m[1]
+    if m := re.fullmatch(r"(\d{6})\.SZ", s):
+        return "SZ." + m[1]
+    if re.fullmatch(r"[A-Z]{1,5}(\.[A-Z])?", s):
+        return "US." + s
+    return s  # crypto/FX/index etc: Yahoo format
+
+
+def load_watchlist(cfg: dict, path: Path) -> list[str]:
+    if path.exists():
+        try:
+            return [str(x) for x in json.loads(path.read_text())]
+        except (ValueError, OSError):
+            pass
+    return list(cfg["watchlist"])
+
+
 def build_pollers(cfg: dict):
     fc = cfg.get("futu") or {}
     futu = FutuSource(fc.get("host", "127.0.0.1"), fc.get("port", 11111), fc.get("markets")) if fc.get("enabled") else None
@@ -64,6 +93,11 @@ def create_app(cfg: dict, token: str, pollers=None) -> FastAPI:
 
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     commands = {c["id"]: c for c in cfg.get("commands", [])}
+    wl_file = Path(cfg.get("watchlist_file") or ROOT / "data" / "watchlist.json")
+    watch = load_watchlist(cfg, wl_file)
+    if hasattr(feed, "symbols"):
+        feed.symbols = watch  # same list object: edits are picked up by the poller
+    futu_cfg = cfg.get("futu") or {}
 
     def auth(request: Request) -> None:
         got = request.headers.get("x-token", "")
@@ -99,9 +133,63 @@ def create_app(cfg: dict, token: str, pollers=None) -> FastAPI:
     @app.get("/api/quotes", dependencies=[Depends(auth)])
     def quotes() -> dict:
         d = quotes_p.data or {}
-        order = cfg["watchlist"]
         return {"updated": quotes_p.updated, "error": quotes_p.error, "source": feed.source,
-                "quotes": [d[s] for s in order if s in d]}
+                "futu": {"enabled": bool(futu_cfg.get("enabled")), "error": getattr(getattr(feed, "futu", None), "error", None)},
+                "watchlist": list(watch),
+                "quotes": [d[s] for s in watch if s in d]}
+
+    def save_watch() -> None:
+        wl_file.parent.mkdir(parents=True, exist_ok=True)
+        wl_file.write_text(json.dumps(watch))
+
+    @app.post("/api/watchlist", dependencies=[Depends(auth)])
+    def watch_add(body: dict) -> dict:
+        try:
+            sym = normalize_symbol(str(body.get("symbol", "")))
+        except ValueError:
+            raise HTTPException(400, "invalid symbol")
+        if sym in watch:
+            return {"ok": True, "symbol": sym, "watchlist": list(watch)}
+        if len(watch) >= 40:
+            raise HTTPException(400, "watchlist full (40)")
+        fetch = getattr(feed, "fetch", None)
+        if fetch:
+            try:
+                got = fetch([sym])
+            except Exception:
+                got = {}
+            if sym not in got:
+                raise HTTPException(404, f"no quotes found for {sym}")
+            if isinstance(quotes_p.data, dict):
+                quotes_p.data = {**quotes_p.data, **got}
+        watch.append(sym)
+        save_watch()
+        return {"ok": True, "symbol": sym, "watchlist": list(watch)}
+
+    @app.delete("/api/watchlist/{sym}", dependencies=[Depends(auth)])
+    def watch_remove(sym: str) -> dict:
+        if sym in watch:
+            watch.remove(sym)
+            save_watch()
+        return {"ok": True, "watchlist": list(watch)}
+
+    @app.put("/api/watchlist", dependencies=[Depends(auth)])
+    def watch_reorder(body: dict) -> dict:
+        order = [s for s in body.get("order", []) if s in watch]
+        order += [s for s in watch if s not in order]
+        watch[:] = order
+        save_watch()
+        return {"ok": True, "watchlist": list(watch)}
+
+    @app.post("/api/clipboard", dependencies=[Depends(auth)])
+    def clipboard(body: dict) -> dict:
+        text = str(body.get("text", ""))[:20000]
+        try:
+            p = subprocess.run(["wl-copy"], input=text, text=True, timeout=5,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)  # wl-copy forks; piped output would hang
+        except (FileNotFoundError, subprocess.TimeoutExpired):
+            return {"ok": False, "output": "wl-copy unavailable"}
+        return {"ok": p.returncode == 0, "output": ""}
 
     @app.get("/api/portfolio", dependencies=[Depends(auth)])
     def portfolio() -> dict:
