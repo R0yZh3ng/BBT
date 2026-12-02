@@ -1,0 +1,24 @@
+# Copy to config.yaml (gitignored) and edit.
+port: 8787
+refresh_seconds: 5
+
+# Futu / Niuniu / moomoo via the local OpenD gateway. READ-ONLY: quotes,
+# positions and P&L. The code can't place orders. If OpenD isn't running,
+# quotes fall back to Yahoo and the Portfolio tab shows a notice.
+futu:
+  enabled: true
+  host: 127.0.0.1
+  port: 11111
+  markets: [US, HK]
+
+# Futu symbol format: US.NVDA, HK.00700, SH.600519. Anything else (BTC-USD) uses Yahoo.
+watchlist: [US.SPY, US.QQQ, US.NVDA, US.AAPL, US.TSLA, HK.00700, BTC-USD]
+
+# Touch Bar buttons. Each runs an argv list (no shell); the phone only sends the id.
+# icon = lock | volup | voldn | mute | moon | term | bolt
+commands:
+  - {id: lock,  label: Lock,  icon: lock,  argv: [loginctl, lock-session]}
+  - {id: voldn, label: Vol −, icon: voldn, argv: [pactl, set-sink-volume, "@DEFAULT_SINK@", "-5%"]}
+  - {id: volup, label: Vol +, icon: volup, argv: [pactl, set-sink-volume, "@DEFAULT_SINK@", "+5%"]}
+  - {id: mute,  label: Mute,  icon: mute,  argv: [pactl, set-sink-mute, "@DEFAULT_SINK@", toggle]}
+  - {id: sleep, label: Sleep, icon: moon,  argv: [systemctl, suspend], confirm: true}

@@ -1,0 +1,26 @@
+[project]
+name = "dock"
+version = "0.1.0"
+description = "iPhone as a stock-watch screen and command dock for this PC"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn>=0.29",
+    "yfinance>=0.2.50",
+    "pyyaml>=6.0",
+    "psutil>=5.9",
+    "futu-api>=10.12.7208",
+]
+
+[project.scripts]
+dock = "dock.server:main"
+
+[dependency-groups]
+dev = ["pytest>=8.0", "httpx>=0.27"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/dock"]
