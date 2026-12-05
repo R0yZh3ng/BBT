@@ -17,9 +17,9 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import bluetooth, launch, player, spotify as spotify_mod
+from . import bluetooth, launch, market, news, player, spotify as spotify_mod, stock
 from .futu_src import FutuSource
-from .quotes import Poller, QuoteFeed
+from .quotes import Poller, QuoteFeed, yahoo_fetch
 
 ROOT = Path(__file__).resolve().parents[2]
 STATIC = Path(__file__).parent / "static"
@@ -84,9 +84,12 @@ def build_pollers(cfg: dict):
     return feed, quotes, pos
 
 
-def create_app(cfg: dict, token: str, pollers=None) -> FastAPI:
+def create_app(cfg: dict, token: str, pollers=None, index_p=None, stocks=None) -> FastAPI:
+    if index_p is None and pollers is None:
+        index_p = Poller(lambda: yahoo_fetch(list(market.INDICES)), 30)
     feed, quotes_p, pos_p = pollers or build_pollers(cfg)
-    all_p = [p for p in (quotes_p, pos_p) if p]
+    all_p = [p for p in (quotes_p, pos_p, index_p) if p]
+    stocks = stocks or stock.StockData(getattr(feed, "futu", None))
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
@@ -117,7 +120,8 @@ def create_app(cfg: dict, token: str, pollers=None) -> FastAPI:
 
     @app.get("/")
     def index() -> FileResponse:
-        return FileResponse(STATIC / "index.html")
+        # no-store: Safari (esp. iPad) otherwise keeps serving an old copy of the app shell
+        return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-store"})
 
     @app.get("/s/{tok}")
     def index_with_token(tok: str) -> FileResponse:
@@ -208,6 +212,47 @@ def create_app(cfg: dict, token: str, pollers=None) -> FastAPI:
             return {"enabled": False}
         return {"enabled": True, "updated": pos_p.updated, "error": pos_p.error,
                 **(pos_p.data or {"positions": [], "totals": {"market_val": 0, "pl_val": 0}})}
+
+    def check_symbol(sym: str) -> str:
+        if not re.fullmatch(r"[A-Z0-9.\-=^]{1,15}", sym):
+            raise HTTPException(400, "invalid symbol")
+        return sym
+
+    @app.get("/api/chart/{sym}", dependencies=[Depends(auth)])
+    def chart(sym: str, tf: str = "time") -> dict:
+        if tf not in stock.TIMEFRAMES:
+            raise HTTPException(400, "unknown timeframe")
+        try:
+            return stocks.chart(check_symbol(sym), tf)
+        except HTTPException:
+            raise
+        except Exception as e:
+            raise HTTPException(502, f"no chart data: {e}")
+
+    @app.get("/api/stock/{sym}", dependencies=[Depends(auth)])
+    def stock_stats(sym: str) -> dict:
+        try:
+            return stocks.stats(check_symbol(sym))
+        except HTTPException:
+            raise
+        except Exception as e:
+            raise HTTPException(502, f"no stock data: {e}")
+
+    @app.get("/api/news", dependencies=[Depends(auth)])
+    def headlines(topic: str = "top") -> dict:
+        if topic != "stocks" and topic not in news.TOPICS:
+            raise HTTPException(400, "unknown topic")
+        try:
+            return {"items": news.headlines(topic, list(watch))}
+        except Exception as e:
+            raise HTTPException(502, f"Google News unreachable: {e}")
+
+    @app.get("/api/market", dependencies=[Depends(auth)])
+    def market_state() -> dict:
+        data = (index_p.data if index_p else None) or {}
+        return {**market.session(), "indices": [
+            {"name": name, "price": data[s]["price"], "pct": data[s]["pct"]}
+            for s, name in market.INDICES.items() if s in data]}
 
     @app.get("/api/nowplaying", dependencies=[Depends(auth)])
     def nowplaying() -> dict:
@@ -320,6 +365,13 @@ def create_app(cfg: dict, token: str, pollers=None) -> FastAPI:
             "mem": vm.percent,
         }
 
+    @app.middleware("http")
+    async def no_cache_static(request: Request, call_next):
+        resp = await call_next(request)
+        if request.url.path.startswith("/static/") or request.url.path == "/manifest.webmanifest":
+            resp.headers["Cache-Control"] = "no-cache"  # always revalidate; stays cheap via ETag
+        return resp
+
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
     return app
 
@@ -338,5 +390,14 @@ def lan_ip() -> str:
 def main() -> None:
     cfg, token = load_config(), load_token()
     port = cfg.get("port", 8765)
-    print(f"\n  Open on your iPhone:  http://{lan_ip()}:{port}/s/{token}\n")
+    url = f"http://{lan_ip()}:{port}/s/{token}"
+    print(f"\n  Open on your iPhone / iPad:  {url}")
+    print(f"  (token alone, if the link wraps or the app asks for it):\n\n  {token}\n")
+    try:  # scan with the phone/iPad camera: no typing or copy-paste needed
+        import segno
+        print("  Or scan this with the camera:\n")
+        segno.make(url, error="m").terminal(compact=True, border=2)
+        print()
+    except Exception:
+        pass
     uvicorn.run(create_app(cfg, token), host="0.0.0.0", port=port, log_level="warning")

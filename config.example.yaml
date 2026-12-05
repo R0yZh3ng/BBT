@@ -45,6 +45,8 @@ commands:
   - {id: closew,   label: Close window,   icon: bolt,   bar: false, confirm: true, argv: [hyprctl, dispatch, killactive]}
   - {id: reboot,   label: Reboot PC,     icon: bolt,   bar: false, confirm: true, argv: [systemctl, reboot]}
   - {id: poweroff, label: Shut down PC,  icon: bolt,   bar: false, confirm: true, argv: [systemctl, poweroff]}
+  - {id: rgb_off,   label: Lights off,   icon: sundim, bar: false, argv: [openrgb, --noautoconnect, --profile, "Black Out"]}
+  - {id: rgb_white, label: Lights white, icon: sun,    bar: false, argv: [openrgb, --noautoconnect, --profile, "White out"]}
   - {id: reload,   label: Reload Hyprland, icon: bolt,  bar: false, argv: [hyprctl, reload]}
 
 # Quick-open sheet (the grid key on the bar). Opens on the PC workspace you're on right now.
@@ -68,6 +70,8 @@ launchers:
   - {id: term,     label: Terminal,    icon: term,   argv: [kitty]}
   - {id: files,    label: Files,       icon: folder, argv: [dolphin]}
   - {id: youtube,  label: YouTube,     icon: globe,  url: "https://www.youtube.com/"}
+  - {id: openrgb,  label: OpenRGB,     icon: sun,    argv: [openrgb], window_class: openrgb}
+  - {id: instagram, label: Instagram,  icon: camera, url: "https://www.instagram.com/"}
   - {id: docs,     label: Google Docs, icon: doc,    url: "https://docs.google.com/document/u/0/"}
   - {id: meet,     label: Meet,        icon: globe,  url: "https://meet.google.com/"}
   - {id: code_dock, label: "Code: Dock", icon: code,   argv: [code, "~/BBT"]}

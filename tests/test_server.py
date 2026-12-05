@@ -1,7 +1,9 @@
+from datetime import datetime
+
 import pytest
 from fastapi.testclient import TestClient
 
-from dock import player
+from dock import market, news, player, stock
 from dock.server import create_app
 
 
@@ -32,6 +34,38 @@ def client(tmp_path):
 
 
 def h(t="secret"): return {"x-token": t}
+
+
+def test_market_endpoint(client):
+    d = client.get("/api/market", headers=h()).json()
+    assert d["seconds"] > 0 and isinstance(d["open"], bool) and d["indices"] == []
+    assert client.get("/api/market", headers=h("nope")).status_code == 401
+
+
+@pytest.mark.parametrize("now,is_open,seconds", [
+    ("2026-12-03 15:13", True, 47 * 60),          # ordinary Thursday
+    ("2026-12-03 09:00", False, 30 * 60),         # before the bell
+    ("2026-11-27 12:00", True, 3600),             # early close after Thanksgiving
+    ("2026-12-24 14:00", False, 91.5 * 3600),     # over Christmas and the weekend
+    ("2026-04-02 16:00", False, 89.5 * 3600),     # Good Friday
+    ("2026-03-06 16:00", False, 64.5 * 3600),     # spring-forward weekend loses an hour
+])
+def test_market_session(now, is_open, seconds):
+    t = datetime.fromisoformat(now).replace(tzinfo=market.NY)
+    assert market.session(t) == {"open": is_open, "seconds": int(seconds)}
+
+
+def test_news_parse_and_queries(client, monkeypatch):
+    xml = b"""<rss><channel><item><title>Big &amp; news - Wire</title><link>https://news.google.com/a</link>
+      <pubDate>Fri, 04 Dec 2026 10:00:00 GMT</pubDate><source url="x">Wire</source></item>
+      <item><title>Bad link</title><link>javascript:alert(1)</link></item></channel></rss>"""
+    [item] = news.parse(xml)
+    assert item["title"] == "Big & news" and item["source"] == "Wire" and item["time"] > 0
+    assert news.stock_query(["US.NVDA", "HK.00700", "BTC-USD"]) == "(NVDA OR BTC) stock when:2d"
+    monkeypatch.setattr(news, "headlines", lambda topic, watch: [item])
+    assert client.get("/api/news?topic=tech", headers=h()).json()["items"] == [item]
+    assert client.get("/api/news?topic=nope", headers=h()).status_code == 400
+    assert client.get("/api/news", headers=h("nope")).status_code == 401
 
 
 def test_rejects_bad_token(client):
@@ -235,3 +269,32 @@ def test_bluetooth_power_sequence(tmp_path, monkeypatch):
         assert c.post("/api/bluetooth/nope", headers=h()).status_code == 404
     monkeypatch.setattr(bt.shutil, "which", lambda n: None)
     assert bt.state()["available"] is False
+
+
+def test_app_shell_is_not_cached(client):
+    assert client.get("/").headers["cache-control"] == "no-store"
+    assert client.get("/s/secret").headers["cache-control"] == "no-store"
+    assert client.get("/static/icon.svg").headers["cache-control"] == "no-cache"
+
+
+class Stocks:
+    def chart(self, s, tf): return {"symbol": s, "tf": tf, "bars": []}
+    def stats(self, s): return {"price": 1}
+
+
+def test_chart_endpoints_validate_input(tmp_path):
+    cfg = {**CFG, "watchlist_file": str(tmp_path / "wl.json")}
+    with TestClient(create_app(cfg, "secret", (Feed(), P({}), None), stocks=Stocks())) as c:
+        assert c.get("/api/chart/US.SPY?tf=day", headers=h()).json()["tf"] == "day"
+        assert c.get("/api/stock/BTC-USD", headers=h()).json() == {"price": 1}
+        assert c.get("/api/chart/US.SPY?tf=2h", headers=h()).status_code == 400
+        assert c.get("/api/chart/bad symbol", headers=h()).status_code == 400
+        assert c.get("/api/stock/US.SPY", headers=h("nope")).status_code == 401
+
+
+def test_bars_trim_and_yearly():
+    bars = [[f"2026-01-0{d} 10:00", 1, 2, 0, 1, 5] for d in range(1, 8)]
+    assert [b[0][:10] for b in stock.trim(bars, "time")] == ["2026-01-07"]
+    assert len(stock.trim(bars, "5d")) == 5
+    months = [["2025-11-01", 1, 5, 1, 4, 10], ["2025-12-01", 4, 9, 3, 8, 10], ["2026-01-01", 8, 8, 6, 7, 1]]
+    assert stock.yearly(months) == [["2025-12-01", 1, 9, 1, 8, 20], ["2026-01-01", 8, 8, 6, 7, 1]]

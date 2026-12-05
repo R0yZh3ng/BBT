@@ -24,6 +24,7 @@ class FutuSource:
         self._quote: OpenQuoteContext | None = None
         self._lock = threading.Lock()
         self._subscribed: set[str] = set()
+        self._ksubs: set[tuple[str, str]] = set()
         self.error: str | None = None
 
     def _probe(self) -> None:
@@ -40,6 +41,7 @@ class FutuSource:
         return self._quote
 
     def _reset(self) -> None:
+        self._ksubs.clear()
         if self._quote is not None:
             try:
                 self._quote.close()
@@ -82,6 +84,29 @@ class FutuSource:
                 self._reset()
                 self._subscribed.clear()
                 raise
+
+    def kline(self, symbol: str, ktype: str, num: int) -> list[list]:
+        """Latest candles as [time, open, high, low, close, volume]; time is exchange-local."""
+        with self._lock:
+            q = self._ctx()
+            if (symbol, ktype) not in self._ksubs:
+                ret, msg = q.subscribe([symbol], [getattr(SubType, ktype)], subscribe_push=False)
+                if ret != RET_OK:
+                    raise RuntimeError(msg)
+                self._ksubs.add((symbol, ktype))
+            ret, k = q.get_cur_kline(symbol, num, getattr(KLType, ktype))
+            if ret != RET_OK:
+                raise RuntimeError(k)
+            width = 10 if ktype in ("K_DAY", "K_WEEK", "K_MON", "K_YEAR") else 16
+            return [[str(r.time_key)[:width], float(r.open), float(r.high), float(r.low), float(r.close), float(r.volume)]
+                    for r in k.itertuples()]
+
+    def snapshot(self, symbol: str) -> dict:
+        with self._lock:
+            ret, snap = self._ctx().get_market_snapshot([symbol])
+            if ret != RET_OK:
+                raise RuntimeError(snap)
+            return snap.iloc[0].to_dict()
 
     def positions(self) -> dict:
         """Positions + P&L across configured markets (real account, read-only)."""

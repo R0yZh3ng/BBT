@@ -10,6 +10,7 @@
 <link rel="manifest" id="mf" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/static/icon-180.png">
 <title>Dock</title>
+<link rel="stylesheet" href="/static/chart.css">
 <style>
   :root{--bg:#000;--card:#0d0f12;--line:#1a1d23;--fg:#f2f3f5;--mut:#6f7681;--up:#30d158;--dn:#ff453a;--acc:#0a84ff;--bar:#101114}
   *{touch-action:manipulation;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -17,15 +18,18 @@
   body{position:fixed;inset:0;display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
   header{display:flex;align-items:center;gap:12px;padding:8px 16px 4px}
   #clock{font-size:32px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-1px}
-  #seg{margin-left:auto;display:flex;background:#15171b;border-radius:9px;padding:2px}
+  #seg{margin-left:auto;flex:none;display:flex;background:#15171b;border-radius:9px;padding:2px}
   #seg button{border:0;background:none;color:var(--mut);font:600 13px inherit;font-family:inherit;padding:0 11px;min-height:38px;border-radius:8px}
   #seg button:active,#splitb:active{background:#3a3e48;color:var(--fg)}
   #clock{padding:4px 2px;cursor:pointer}
   #seg button.on{background:#2a2d34;color:var(--fg)}
-  #sys{text-align:right;font-size:11px;color:var(--mut);line-height:1.3;font-variant-numeric:tabular-nums}
-  #dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--mut);margin-right:4px}
-  #dot.futu{background:var(--up)}
-  main{flex:1;overflow-y:auto;padding:6px 10px 10px;-webkit-overflow-scrolling:touch}
+  #mkt{display:flex;gap:18px;margin-left:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  #mkt div{display:flex;flex-direction:column;line-height:1.35}#mkt span{font-size:10px;font-weight:600;color:var(--mut);letter-spacing:.04em;text-transform:uppercase}
+  #mkt b{font-size:13px;font-weight:600}#mkt i{font-style:normal;margin-left:5px}
+  main{flex:1;min-height:0;display:flex}
+  .pane{flex:1 1 0;min-width:0;min-height:0;display:flex;flex-direction:column}
+  .pbody{flex:1;min-height:0;overflow-y:auto;padding:6px 10px 10px;-webkit-overflow-scrolling:touch}
+  #paneb,.pbar{display:none}
   #grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:8px;align-content:start}
   .tile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;display:grid;grid-template-columns:1fr auto;gap:1px 8px;min-height:94px}
   .sym{font-weight:700;font-size:15px}.nm{grid-column:1/3;font-size:11px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:13px}
@@ -36,8 +40,8 @@
   .flash-up{animation:fu .9s}.flash-dn{animation:fd .9s}
   @keyframes fu{from{background:#12301f}}@keyframes fd{from{background:#3a1515}}
   :root{--ora:#ff9f0a}
-  #pf,#ck,#tt{display:none}
-  #ck,#tt{height:100%;container-type:size;flex-direction:column;align-items:center;justify-content:center;text-align:center;position:relative}
+  #pf,#ck,#tt,#news{display:none}
+  #ck,#tt{height:100%;container-type:size;flex-direction:column;align-items:center;justify-content:center;justify-content:safe center;text-align:center;position:relative}
   #ck{font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;color:var(--ora)}
   body.night #ck,body.night #tt{--ora:#b3261e;opacity:.75}
   #cdig{display:flex;align-items:center;justify-content:center;font-weight:700;font-variant-numeric:tabular-nums;line-height:.95;letter-spacing:-.03em;font-size:min(33cqw,46cqh)}
@@ -55,18 +59,32 @@
   .chips button:active,#tmctl button:active{background:var(--acc)}
   #tmctl{display:flex;gap:10px;justify-content:center}#tmctl #tgo{background:var(--ora);color:#000;min-width:110px}
   #tmin{width:84px;padding:10px;border-radius:10px;border:1px solid #2a2d34;background:#15171b;color:var(--fg);font-size:16px;text-align:center;user-select:text;-webkit-user-select:text}
-  /* split view: lyrics in one half, whichever tab is active in the other */
-  header{flex-wrap:nowrap}#sys{white-space:nowrap}
-  #srcnote{display:none;color:var(--mut);font-size:11px;padding:0 4px 6px}
-  @media (max-width:640px){#sys{display:none}#srcnote{display:block}header{gap:8px;padding:8px 10px 4px}#clock{font-size:26px}}
-  #splitb{flex:none;min-height:38px;width:42px;border:0;background:#15171b;color:var(--mut);border-radius:9px;width:34px;height:30px;display:flex;align-items:center;justify-content:center}
+  #splitb{flex:none;border:0;background:#15171b;color:var(--mut);border-radius:9px;width:42px;height:38px;display:flex;align-items:center;justify-content:center}
   #splitb svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-  body.split #splitb{background:var(--acc);color:#fff}
-  body.split #ly{display:flex;inset:auto;top:var(--top);left:0;right:0;bottom:var(--bot);padding:0;z-index:5}
-  body.split #lines{padding:10vh 20px;min-height:0}body.split #lines p{font-size:20px;margin-bottom:12px}
-  body.split #ly{overflow:hidden}body.split #ly .k{width:42px;height:42px;border-radius:21px}body.split #lyc{padding:4px 0 6px;gap:14px}body.split #lyh{display:none}
-  @media (orientation:landscape){body.split #ly{right:50%}body.split main{margin-left:50%}}
-  @media (orientation:portrait){body.split #ly{bottom:calc(var(--bot) + var(--avail)/2)}body.split main{margin-top:calc(var(--avail)/2)}}
+  @media (max-width:699px){header{gap:8px;padding:8px 10px 4px}#clock{font-size:26px}
+    #seg{flex:1;min-width:0}#seg button{flex:1 1 auto;min-width:0;padding:0 4px;font-size:12px}#splitb{width:36px}
+    body:not(.split) header{flex-wrap:wrap;row-gap:4px}body:not(.split) #mkt{order:1;width:100%;margin:0;padding:0 4px;justify-content:space-between}
+    body.split #mkt{gap:0;flex:1;justify-content:space-evenly;margin:0}body.split #mkt .px1{display:none}body.split #mkt i{margin:0}}
+  /* split view: any two of the tabs (or lyrics), each half with its own picker */
+  body.split #splitb{background:var(--acc);color:#fff;margin-left:auto}
+  body.split #seg{display:none}
+  body.split #paneb{display:flex}
+  body.split .pbar{display:flex;flex:none;justify-content:center;padding:8px 0 2px}
+  .pbar select{-webkit-appearance:none;appearance:none;border:0;border-radius:14px;background:#15171b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%236f7681' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 11px center;color:var(--fg);font:600 16px -apple-system,system-ui,sans-serif;font-size:13px;height:28px;padding:0 28px 0 14px;text-align:center}
+  body.split .pbody{padding:8px 14px 12px}
+  body.split #grid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+  body.split .tile{min-height:0;padding:10px 12px;align-content:start}body.split .tile .nm,body.split .tile svg.sp{display:none}body.split .px{font-size:20px}
+  body.split .tile.add{min-height:44px;font-size:20px}
+  body.split #sum{padding:10px 14px}body.split #sum .big{font-size:22px}body.split .pos{padding:10px 12px;margin-bottom:8px}body.split .pos .s{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}body.split .pos{grid-template-columns:minmax(0,1fr) auto}
+  body.split #tmin{display:none}body.split .chips{margin:14px 0 12px;gap:8px}body.split .chips button{font-size:13px;padding:8px 11px}
+  .pane #ly{display:flex;position:relative;inset:auto;z-index:auto;height:100%;padding:0;overflow:hidden}
+  .pane #lyh{display:none}.pane #lines{padding:30% 8px;min-height:0}.pane #lines p{font-size:21px;margin-bottom:16px}
+  .pane #ly .k{width:42px;height:42px;border-radius:21px}.pane #lyc{padding:6px 0 0;gap:18px}
+  /* phones: the bar already has play/pause and next, so give the whole half to the words */
+  @media (max-width:699px),(max-height:500px){.pane #lyc{display:none}}
+  body.split main{flex-direction:column}
+  @media (orientation:landscape),(min-width:700px){body.split main{flex-direction:row}#paneb{border-left:1px solid var(--line)}}
+  @media (orientation:portrait) and (max-width:699px){#paneb{border-top:1px solid var(--line)}}
   #sum{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:8px}
   #sum .big{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}#sum .l{font-size:12px;color:var(--mut)}
   .pos{display:grid;grid-template-columns:1fr auto;gap:2px 10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:6px;font-variant-numeric:tabular-nums}
@@ -96,7 +114,7 @@
   .sheetbg.show{display:flex}
   .shbox{width:100%;background:#14161a;border-radius:22px 22px 0 0;border-top:1px solid #2d3139;padding:14px 14px calc(env(safe-area-inset-bottom) + 16px);max-height:86%;overflow-y:auto;-webkit-overflow-scrolling:touch}
   .shh{display:flex;align-items:center;justify-content:space-between;font-weight:700;font-size:17px;margin:0 4px 12px}
-  #shx,#libx{border:0;background:#25282f;color:var(--fg);width:34px;height:34px;border-radius:17px;font-size:16px}
+  #shx,#libx,#pmx{border:0;background:#25282f;color:var(--fg);width:34px;height:34px;border-radius:17px;font-size:16px}
   .shsec{color:var(--mut);font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin:14px 4px 8px}
   #libtabs{display:flex;background:#0d0f12;border-radius:10px;padding:2px}#libtabs button{border:0;background:none;color:var(--mut);font:600 14px -apple-system,system-ui,sans-serif;padding:8px 14px;border-radius:8px}#libtabs button.on{background:#2a2d34;color:var(--fg)}
   #liblist{min-height:120px}
@@ -111,6 +129,31 @@
   .ltile.on{border-color:var(--acc);color:#6cb2ff}
   .ltile:active{background:var(--acc);transform:scale(.97)}
   .ltile svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.ltile svg .f{fill:currentColor;stroke:none}
+  @media (min-width:700px){.shbox{max-width:760px;margin:0 auto;border-radius:22px 22px 0 0}.sheetbg{align-items:flex-end}#lines p{font-size:36px}.pane #lines p{font-size:28px}#lines{padding:26vh 48px}.tile{min-height:104px}#grid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}}
+  /* Safari < 16 has no container query units: fall back to viewport units so the clock/timer still size sensibly */
+  @supports not (container-type:size){#cdig{font-size:min(33vw,42vh)}#ck.stack #cdig{font-size:min(44vw,32vh)}#cana{width:min(80vw,60vh);height:min(80vw,60vh)}#date{font-size:max(14px,min(5vw,4vh))}#tring{width:min(70vw,38vh);height:min(70vw,38vh)}#tmd{font-size:min(17vw,12vh)}#ck,#tt{height:calc(100vh - 190px)}body.split #ck,body.split #tt{height:100%}}
+  #alarm{position:fixed;inset:0;z-index:45;display:none;align-items:center;justify-content:center;text-align:center;background:#000;animation:ring .5s infinite alternate}
+  #alarm.show{display:flex}#alarm b{display:block;font-size:44px}#alarm span{display:block;margin:6px 0 28px;color:#ffd7d4;font-size:17px}
+  #alarm button{border:0;border-radius:18px;background:#fff;color:#000;font:700 20px -apple-system,system-ui,sans-serif;padding:18px 64px}
+  @keyframes ring{from{background:#3a0b08}to{background:#b3261e}}
+  #alarm #alater{display:none;margin:18px auto 0;background:none;color:#fff;font-size:15px;padding:8px 20px;opacity:.85}#alarm.pm #alater{display:block}
+  #tring{flex:none}
+  @media (max-height:500px){body.split #tring{width:min(70cqw,30cqh);height:min(70cqw,30cqh)}body.split #tmd{font-size:min(15cqw,9cqh)}body.split #pmopen,body.split #pmnow{margin-bottom:4px;padding-top:4px;padding-bottom:4px}body.split .chips{margin:6px 0}body.split .chips button,body.split #tmctl button{padding-top:6px;padding-bottom:6px}}
+  #pmopen{border:0;border-radius:14px;background:#1c1e24;color:var(--fg);font:600 14px -apple-system,system-ui,sans-serif;padding:7px 14px;margin-bottom:10px;flex:none}
+  #pmnow{display:none;align-items:center;justify-content:center;gap:8px;margin-bottom:10px;flex:none;font-weight:600;font-size:14px}
+  #pmnow button{border:0;border-radius:10px;background:#1c1e24;color:var(--mut);font:600 13px -apple-system,system-ui,sans-serif;padding:6px 11px}
+  #tt.pm #pmnow{display:flex}#tt.pm #pmopen{display:none}#tt.pm .chips{display:none}#tt.pm #tmctl{margin-top:14px}
+  #pmgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  #pmgrid .ltile{gap:3px}#pmgrid b{font-size:24px}#pmgrid small{color:var(--mut);font-size:12px;font-weight:500}
+  #pmform{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}#pmform label{font-size:11px;color:var(--mut);display:flex;flex-direction:column;gap:4px;justify-content:space-between;text-align:center}
+  #pmform input{width:100%;padding:10px 4px;border-radius:10px;border:1px solid #2a2d34;background:#0d0f12;color:var(--fg);font-size:16px;text-align:center;user-select:text;-webkit-user-select:text}
+  #pmgo{width:100%;margin-top:12px;border:0;border-radius:12px;background:var(--ora);color:#000;font:700 15px -apple-system,system-ui,sans-serif;padding:12px}
+  #ntabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:8px}#ntabs::-webkit-scrollbar{display:none}
+  #ntabs button{flex:none;border:0;border-radius:14px;background:#15171b;color:var(--mut);font:600 13px -apple-system,system-ui,sans-serif;padding:7px 13px}#ntabs button.on{background:#2a2d34;color:var(--fg)}
+  #nlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:8px}
+  #nlist a{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 14px;color:var(--fg);text-decoration:none}
+  #nlist a:active{background:#23262d}#nlist b{display:block;font-size:15px;font-weight:600;line-height:1.35}#nlist span{display:block;margin-top:5px;color:var(--mut);font-size:12px}
+  #nlist .note{grid-column:1/-1}
   #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translate(-50%,-90px);background:#25282f;padding:8px 16px;border-radius:20px;font-size:13px;transition:transform .25s;max-width:90%;z-index:50}
   #toast.show{transform:translate(-50%,0)}
   /* Lyrics */
@@ -120,7 +163,7 @@
   #lyh img{width:48px;height:48px;border-radius:8px;background:#1b1d22}
   #lyh div{min-width:0;flex:1}#lyh b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#lyh span{color:var(--mut);font-size:13px}
   #lyx{border:0;background:#1c1e24;color:var(--fg);width:38px;height:38px;border-radius:19px;font-size:18px}
-  #lines{flex:1;overflow-y:auto;padding:30vh 22px;scroll-behavior:smooth;-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent);scrollbar-width:none}
+  #lines{flex:1;position:relative;overflow-y:auto;padding:30vh 22px;scroll-behavior:smooth;-webkit-mask-image:linear-gradient(transparent,#000 18%,#000 82%,transparent);scrollbar-width:none}
   #lines::-webkit-scrollbar{display:none}
   #lines p{margin:0 0 18px;font-size:26px;font-weight:700;line-height:1.25;color:#4a4f58;transition:color .3s,transform .3s;transform-origin:left}
   #lines p{cursor:pointer}#lines p:active{color:#fff}
@@ -130,19 +173,21 @@
   #hint{display:none;position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 90px);background:#1b2a44;border:1px solid #2d4a7a;border-radius:14px;padding:12px 14px;font-size:13px;line-height:1.45;z-index:35}
   #hint button{display:block;margin-top:8px;border:0;background:var(--acc);color:#fff;border-radius:8px;padding:6px 14px;font:600 13px inherit;font-family:inherit}
   #lock{position:fixed;inset:0;display:none;align-items:center;justify-content:center;text-align:center;color:var(--mut);padding:30px;background:#000;z-index:40}
-  @media (orientation:landscape){#clock{font-size:24px}header{padding:2px 14px}#grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.tile{min-height:80px}#lines p{font-size:22px}#lines{padding:20vh 40px}}
+  @media (orientation:landscape) and (max-height:500px){#clock{font-size:24px}header{padding:2px 14px}#mkt{gap:14px}#grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}.tile{min-height:80px}#lines p{font-size:22px}#lines{padding:20vh 40px}}
 </style>
 </head>
 <body>
-<header><div id="clock">--:--</div><div id="seg"><button class="on" data-v="grid">Watch</button><button data-v="pf">Portfolio</button><button data-v="ck">Clock</button><button data-v="tt">Timer</button></div><button id="splitb" aria-label="Split: lyrics + this tab"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg></button><div id="sys"><span id="dot"></span><span id="src"></span><br><span id="stat"></span></div></header>
-<main id="main"><div id="srcnote"></div><div id="grid"></div><div id="pf"></div>
+<header><div id="clock">--:--</div><div id="mkt"></div><div id="seg"><button class="on" data-v="grid">Watch</button><button data-v="pf">Portfolio</button><button data-v="ck">Clock</button><button data-v="tt">Timer</button><button data-v="news">News</button></div><button id="splitb" aria-label="Split screen"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M12 4v16"/></svg></button></header>
+<main id="main"><section class="pane" id="panea"><div class="pbar"></div><div class="pbody"><div id="grid"></div><div id="pf"></div>
   <div id="ck"><button id="nightb" aria-label="Night mode"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 019.5 4 8 8 0 1020 14.5z"/></svg></button>
     <div id="cdig"><span id="ch"></span><span id="cc">:</span><span id="cm"></span></div>
     <svg id="cana" viewBox="-100 -100 200 200"><g id="cticks"></g><line id="hh" x1="0" y1="0" x2="0" y2="-46" stroke="#f2f3f5" stroke-width="5" stroke-linecap="round"/><line id="mh" x1="0" y1="0" x2="0" y2="-72" stroke="#f2f3f5" stroke-width="3.5" stroke-linecap="round"/><line id="sh" x1="0" y1="12" x2="0" y2="-80" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle r="4" fill="currentColor"/></svg>
     <div id="date"></div></div>
-  <div id="tt"><div id="tring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" fill="none" stroke="#1c1e24" stroke-width="10"/><circle id="tarc" cx="100" cy="100" r="92" fill="none" stroke="var(--ora)" stroke-width="10" stroke-linecap="round" stroke-dasharray="578.05" stroke-dashoffset="0"/></svg><div id="tmd">5:00</div></div>
+  <div id="tt"><button id="pmopen">Pomodoro ▾</button><div id="pmnow"><span id="pmlabel"></span><button id="pmskip">Skip</button><button id="pmend">End</button></div><div id="tring"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="92" fill="none" stroke="#1c1e24" stroke-width="10"/><circle id="tarc" cx="100" cy="100" r="92" fill="none" stroke="var(--ora)" stroke-width="10" stroke-linecap="round" stroke-dasharray="578.05" stroke-dashoffset="0"/></svg><div id="tmd">5:00</div></div>
     <div class="chips"><button data-m="1">1m</button><button data-m="5">5m</button><button data-m="10">10m</button><button data-m="25">25m</button><button data-m="60">1h</button><input id="tmin" type="number" inputmode="decimal" min="0" placeholder="min"></div>
     <div id="tmctl"><button id="tgo">Start</button><button id="trs">Reset</button></div></div>
+  <div id="news"><div id="ntabs"></div><div id="nlist"></div></div>
+</div></section><section class="pane" id="paneb"><div class="pbar"></div><div class="pbody"></div></section>
 </main>
 
 <div id="bar">
@@ -155,8 +200,12 @@
   <div id="lines"></div>
   <div id="lyc"><button class="k" id="lpv"></button><button class="k" id="lpp"></button><button class="k" id="lnx"></button></div></div>
 <div id="sheet" class="sheetbg"><div class="shbox"><div class="shh"><span>Quick open</span><button id="shx">✕</button></div><div id="shgrid"></div></div></div>
+<div id="pomo" class="sheetbg"><div class="shbox"><div class="shh"><span>Pomodoro</span><button id="pmx">✕</button></div><div id="pmgrid"></div>
+  <div class="shsec">Custom (minutes)</div><div id="pmform"><label>Focus<input id="pmf" type="number" inputmode="numeric" min="1" max="600"></label><label>Short break<input id="pms" type="number" inputmode="numeric" min="1" max="600"></label><label>Long break<input id="pml" type="number" inputmode="numeric" min="1" max="600"></label><label>Rounds<input id="pmr" type="number" inputmode="numeric" min="1" max="12"></label></div><button id="pmgo">Start custom</button></div></div>
 <div id="lib" class="sheetbg"><div class="shbox"><div class="shh"><div id="libtabs"><button class="on" data-k="playlists">Playlists</button><button data-k="albums">Albums</button></div><button id="libx">✕</button></div><div id="liblist"></div></div></div>
+<div id="alarm" role="alertdialog"><div><b>Time’s up</b><span id="alen"></span><button id="astop">Stop</button><button id="alater">Not yet</button></div></div>
 <div id="toast"></div>
+<script src="/static/chart.js"></script>
 <div id="hint"><b>Not fullscreen yet.</b> Tap <svg viewBox="0 0 24 24" width="16" height="16" style="vertical-align:-3px" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M8 7l4-4 4 4M5 12v8h14v-8"/></svg> Share → <b>Add to Home Screen</b>, then open <b>Dock</b> from your Home Screen.<button id="hx">Got it</button></div>
 <div id="lock"><div>Paste the link printed by <b>&nbsp;dock&nbsp;</b> (or just the token after /s/).<br>Needed once per install.<br><input id="tk" placeholder="http://…/s/token" autocapitalize="off" autocorrect="off" spellcheck="false" style="user-select:text;-webkit-user-select:text;margin-top:14px;width:min(420px,80vw);padding:10px 12px;border-radius:10px;border:1px solid #2a2d34;background:#15171b;color:#f2f3f5;font-size:16px"><br><button id="tkgo" style="margin-top:10px;border:0;background:#0a84ff;color:#fff;border-radius:8px;padding:8px 18px;font:600 15px -apple-system,system-ui,sans-serif">Connect</button><div id="tkmsg" style="margin-top:12px;min-height:18px;font-size:13px;color:#ff453a"></div></div></div>
 
@@ -170,16 +219,18 @@
   if (!token) {
     $('lock').style.display = 'flex';
     const go = async () => {
-      const raw = $('tk').value.trim(); if (!raw) return;
-      const t = decodeURIComponent(raw.replace(/[?#].*$/, '').replace(/\/+$/, '').split('/').pop());
+      // Forgiving parse: a link wrapped over terminal lines, smart quotes, trailing punctuation, spaces or a bare token all work.
+      const raw = $('tk').value.replace(/\s+/g, ''); if (!raw) return;
+      const m = raw.match(/\/s\/([A-Za-z0-9_-]+)/), t = m ? m[1] : raw.replace(/[^A-Za-z0-9_-]/g, '');
+      if (!t) return;
       $('tkmsg').textContent = 'Checking…';
       try {
         const r = await fetch('/api/status', {headers: {'x-token': t}});
-        if (!r.ok) { $('tkmsg').textContent = 'Wrong token (' + r.status + '). Copy it again from .dock_token.'; return; }
+        if (!r.ok) { $('tkmsg').textContent = `Wrong token (${r.status}). I read ${t.length} characters: ${t.slice(0, 3)}…${t.slice(-3)}. A real token is 32 characters.`; return; }
         localStorage.dockToken = t; location.replace('/s/' + encodeURIComponent(t));
       } catch (e) { $('tkmsg').textContent = 'Can’t reach the PC: ' + e.message; }
     };
-    $('tkgo').onclick = go; $('tk').onchange = go; $('tk').oninput = () => { if (/\/s\/[^/]{20,}/.test($('tk').value)) go(); };
+    $('tkgo').onclick = go; $('tk').onchange = go; $('tk').oninput = () => { if (/\/s\/[A-Za-z0-9_-]{20,}/.test($('tk').value.replace(/\s+/g, ''))) go(); };
     $('tk').onkeydown = e => e.key === 'Enter' && go();
     return;
   }
@@ -226,8 +277,7 @@
     const lo = Math.min(...a), hi = Math.max(...a), r = hi - lo || 1;
     return `<svg class="sp" viewBox="0 0 100 26" preserveAspectRatio="none"><polyline points="${a.map((v, i) => `${(i / (a.length - 1) * 100).toFixed(1)},${(24 - (v - lo) / r * 22).toFixed(1)}`).join(' ')}" fill="none" stroke="${up ? 'var(--up)' : 'var(--dn)'}" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
   }
-  let editing = false, futuInfo = {};
-  $('src').onclick = $('srcnote').onclick = () => toast(futuInfo.enabled ? (futuInfo.error ? 'Futu: ' + futuInfo.error : 'Futu OK') : 'Futu disabled in config.yaml');
+  let editing = false;
   // Native prompt(): iOS reliably raises the keyboard for it, unlike a custom input inside a fixed, scrolling layout.
   const openAdd = () => { const v = prompt('Add ticker\n(NVDA, 700, 600519.SS, BTC-USD)'); if (v && v.trim()) addSym(v.trim()); };
   async function addSym(v) {
@@ -241,14 +291,14 @@
   $('grid').onclick = async e => {
     if (e.target.closest('#addtile')) return openAdd();
     if (e.target.closest('#edittile')) return toggleEdit();
-    const x = e.target.closest('[data-x]'); if (!x) return;
+    const x = e.target.closest('[data-x]');
+    if (!x) { const tile = e.target.closest('[data-s]'); if (tile && !editing) { buzz(); openStock(tile.dataset.s, [...$('grid').querySelectorAll('[data-s]')].map(t => t.dataset.s)); } return; }
     buzz(); await fetch('/api/watchlist/' + encodeURIComponent(x.dataset.x), {method: 'DELETE', headers: {'x-token': token}});
     quotes.sig = null; quotes();
   };
   async function quotes() {
     try {
       const d = await api('/api/quotes');
-      futuInfo = d.futu || {}; $('dot').className = d.source === 'futu' ? 'futu' : ''; $('src').textContent = $('srcnote').textContent = d.source === 'futu' ? 'Futu live' : (futuInfo.enabled ? 'Yahoo · Futu offline' : 'Yahoo');
       const sig = JSON.stringify([editing, d.quotes.map(q => [q.symbol, q.price, q.spark.length])]); if (sig === quotes.sig) return; quotes.sig = sig;
       $('grid').innerHTML = d.quotes.map(q => {
         const up = q.pct >= 0, cls = up ? 'up' : 'dn', p = last[q.symbol];
@@ -257,6 +307,7 @@
       }).join('') + '<div class="tile add" id="addtile">+</div><div class="tile add" id="edittile" style="font-size:16px;font-weight:600">' + (editing ? 'Done' : 'Edit') + '</div>';
     } catch (e) {}
   }
+  $('pf').onclick = e => { const row = e.target.closest('[data-s]'); if (row) { buzz(); openStock(row.dataset.s, [...$('pf').querySelectorAll('[data-s]')].map(t => t.dataset.s)); } };
   async function portfolio() {
     try {
       const d = await api('/api/portfolio');
@@ -264,21 +315,26 @@
       if (!d.positions.length) { $('pf').innerHTML = `<div class="note">${d.error ? 'Can’t reach Futu OpenD.<br>Start OpenD and log in, then this fills in.<br><small>' + esc(d.error) + '</small>' : 'No open positions.'}</div>`; return; }
       const t = d.totals, cls = t.pl_val >= 0 ? 'up' : 'dn';
       $('pf').innerHTML = `<div id="sum"><div class="l">Market value (mixed currencies)</div><div class="big">${Math.round(t.market_val).toLocaleString()}</div><div class="${cls}">${money(t.pl_val)} unrealized</div></div>` +
-        d.positions.map(p => { const c = p.pl_val >= 0 ? 'up' : 'dn'; return `<div class="pos"><b>${esc(p.symbol.replace(/^[A-Z]{2}\./, ''))}</b><span class="r">${fmt(p.price)}</span><span class="s">${p.qty} @ ${fmt(p.cost)} · ${esc(p.name)}</span><span class="r ${c}">${money(p.pl_val)} (${p.pl_pct.toFixed(1)}%)</span></div>`; }).join('');
+        d.positions.map(p => { const c = p.pl_val >= 0 ? 'up' : 'dn'; return `<div class="pos" data-s="${esc(p.symbol)}"><b>${esc(p.symbol.replace(/^[A-Z]{2}\./, ''))}</b><span class="r">${fmt(p.price)}</span><span class="s">${p.qty} @ ${fmt(p.cost)} · ${esc(p.name)}</span><span class="r ${c}">${money(p.pl_val)} (${p.pl_pct.toFixed(1)}%)</span></div>`; }).join('');
     } catch (e) {}
   }
   const press = (el, fn) => { el.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); fn(e); }); };
-  document.querySelectorAll('#seg button').forEach(b => press(b, () => {
-    document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x === b));
-    const v = b.dataset.v;
-    $('grid').style.display = v === 'grid' ? 'grid' : 'none'; $('pf').style.display = v === 'pf' ? 'block' : 'none'; $('ck').style.display = v === 'ck' ? 'flex' : 'none'; $('tt').style.display = v === 'tt' ? 'flex' : 'none';
-    $('main').style.overflowY = v === 'ck' || v === 'tt' ? 'hidden' : 'auto';
-    if (v === 'pf') portfolio();
-  }));
-
   // ---------- system / clock / toast ----------
-  async function sys() { try { const s = await api('/api/status'); $('stat').textContent = `${s.host} · CPU ${s.cpu.toFixed(0)}% · RAM ${s.mem.toFixed(0)}%`; } catch (e) { $('stat').textContent = 'PC offline'; } }
-  press($('clock'), () => { buzz(); document.querySelector('#seg button[data-v=ck]').dispatchEvent(new PointerEvent('pointerdown', {bubbles: true})); });
+  let mkt = null, mktAt = 0;
+  const left = s => { const m = Math.ceil(s / 60), h = Math.floor(m / 60); return h >= 24 ? `${Math.floor(h / 24)}d ${h % 24}h` : h ? `${h}h ${m % 60}m` : `${m} min`; };
+  function marketRender() {
+    if (!mkt) return;
+    const s = mkt.seconds - (Date.now() - mktAt) / 1000;
+    if (s <= 0) { mkt = null; return market(); }  // session just flipped: ask again
+    const ix = mkt.indices.map(i => `<div><span>${esc(i.name)}</span><b><span class="px1" style="font-size:13px;color:var(--fg)">${Math.round(i.price).toLocaleString()}</span><i class="${i.pct >= 0 ? 'up' : 'dn'}">${i.pct >= 0 ? '+' : ''}${i.pct.toFixed(2)}%</i></b></div>`).join('');
+    const html = ix + `<div><span>${mkt.open ? 'Closes in' : 'Opens in'}</span><b>${left(s)}</b></div>`;
+    if (html !== marketRender.html) $('mkt').innerHTML = marketRender.html = html;
+  }
+  async function market() {
+    try { const d = await api('/api/market'); mkt = d; mktAt = Date.now(); marketRender(); }
+    catch (e) { if (!document.hidden) { mkt = null; $('mkt').innerHTML = marketRender.html = '<div><span>PC offline</span></div>'; } }
+  }
+  press($('clock'), () => { buzz(); show('ck'); });
   // ---------- StandBy-style clock ----------
   const ckEl = $('ck'), styles = ['', 'stack', 'analog'];
   let ckStyle = +localStorage.ckStyle || 0;
@@ -289,7 +345,6 @@
   const setNight = on => { document.body.classList.toggle('night', on); localStorage.dockNight = on ? 1 : ''; };
   setNight(!!localStorage.dockNight);
   $('nightb').onclick = () => { buzz(); setNight(!document.body.classList.contains('night')); };
-  $('clock').onclick = () => { buzz(); document.querySelector('#seg button[data-v=ck]').click(); };
   const clock = () => {
     const n = new Date(), t = n.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', hour12: false});
     $('clock').textContent = t;
@@ -301,30 +356,95 @@
   // ---------- timer (end time kept in localStorage, so it survives reloads) ----------
   let tmLen = +localStorage.tmLen || 300, tmEnd = +localStorage.tmEnd || 0, tmLeft = 0, alarm = 0;
   const mmss = sec => { sec = Math.max(0, Math.ceil(sec)); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
+  // iOS only lets a page make sound through an audio context that a touch has started, so keep one and wake it on every tap.
+  let actx = null;
+  function unlockAudio() {
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === 'running') return;
+      actx.resume();
+      const n = actx.createBufferSource(); n.buffer = actx.createBuffer(1, 1, 22050); n.connect(actx.destination); n.start();
+    } catch (e) {}
+  }
+  for (const ev of ['pointerdown', 'touchend', 'click']) document.addEventListener(ev, unlockAudio, true);
+  const audioMode = type => { try { navigator.audioSession.type = type; } catch (e) {} };  // 'playback' sounds even with the iPhone mute switch on
   function beep() {
-    try { const a = new (window.AudioContext || window.webkitAudioContext)(), o = a.createOscillator(), g = a.createGain(); o.connect(g); g.connect(a.destination); o.frequency.value = 880; g.gain.value = .3; o.start(); o.stop(a.currentTime + .25); } catch (e) {}
+    try {
+      actx.resume();
+      for (let k = 0; k < 3; k++) {
+        const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime + k * .2;
+        o.type = 'square'; o.frequency.value = 988; o.connect(g); g.connect(actx.destination);
+        g.gain.setValueAtTime(.5, t); g.gain.setValueAtTime(0, t + .12); o.start(t); o.stop(t + .13);
+      }
+    } catch (e) {}
     navigator.vibrate && navigator.vibrate([200, 100, 200]);
+  }
+  let ringTitle = '', ringNext = '';
+  function setRinging(on) {
+    if (on === $('alarm').classList.contains('show')) return;
+    $('alarm').classList.toggle('show', on); audioMode(on ? 'playback' : 'auto');
+    if (!on) return;
+    $('alarm').classList.toggle('pm', !!ringNext);
+    $('alarm').querySelector('b').textContent = ringTitle || 'Time’s up';
+    $('alen').textContent = ringNext ? 'Next: ' + ringNext : mmss(tmLen) + ' timer';
+    $('astop').textContent = ringNext ? 'Start ' + (pm.phase === 'focus' ? 'focus' : 'break') : 'Stop';
   }
   function tmRender() {
     const running = tmEnd > 0, left = running ? (tmEnd - Date.now()) / 1000 : (tmLeft || tmLen);
-    if (running && left <= 0) { tmEnd = 0; localStorage.tmEnd = 0; tmLeft = 0; alarm = Date.now() + 30000; toast('Timer done'); }
+    if (running && left <= 0) { tmEnd = 0; localStorage.tmEnd = 0; tmLeft = 0; alarm = Date.now() + 120000; ringTitle = ringNext = ''; if (pm) { ringTitle = pm.phase === 'focus' ? 'Focus done' : 'Break over'; advance(); ringNext = `${PHASE[pm.phase]} · ${mmss(tmLen)}`; } }
     const ringing = alarm > Date.now();
+    setRinging(ringing);
     if (ringing && Math.floor(Date.now() / 1000) !== tmRender.b) { tmRender.b = Math.floor(Date.now() / 1000); beep(); }
+    pmRender();
     $('tarc').style.strokeDashoffset = 578.05 * (1 - Math.max(0, Math.min(1, (ringing ? 0 : left) / tmLen)));
     $('tmd').textContent = mmss(ringing ? 0 : left); $('tmd').classList.toggle('done', ringing);
     $('tgo').textContent = ringing ? 'Stop' : running ? 'Pause' : (tmLeft ? 'Resume' : 'Start');
   }
   function tmSet(sec) { tmLen = sec; localStorage.tmLen = sec; tmEnd = 0; localStorage.tmEnd = 0; tmLeft = 0; alarm = 0; tmRender(); }
-  document.querySelectorAll('#tt .chips button').forEach(b => b.onclick = () => { buzz(); tmSet(b.dataset.m * 60); });
-  $('tmin').onchange = () => { const m = parseFloat($('tmin').value); if (m > 0) tmSet(Math.round(m * 60)); $('tmin').value = ''; };
+  document.querySelectorAll('#tt .chips button').forEach(b => b.onclick = () => { buzz(); setPomo(null); tmSet(b.dataset.m * 60); });
+  $('tmin').onchange = () => { const m = parseFloat($('tmin').value); if (m > 0) { setPomo(null); tmSet(Math.round(m * 60)); } $('tmin').value = ''; };
   $('trs').onclick = () => { buzz(); tmSet(tmLen); };
   $('tgo').onclick = () => {
-    buzz(); try { new (window.AudioContext || window.webkitAudioContext)().resume(); } catch (e) {}  // unlock audio on a user tap
-    if (alarm > Date.now()) { alarm = 0; tmSet(tmLen); return; }
+    buzz();
+    if (alarm > Date.now()) return dismiss(false);
     if (tmEnd) { tmLeft = (tmEnd - Date.now()) / 1000; tmEnd = 0; localStorage.tmEnd = 0; }
     else { tmEnd = Date.now() + (tmLeft || tmLen) * 1000; localStorage.tmEnd = tmEnd; }
     tmRender();
   };
+  // ---------- pomodoro: focus / break cycle on top of the same timer ----------
+  const PHASE = {focus: 'Focus', short: 'Short break', long: 'Long break'};
+  const PRESETS = [['Classic', 25, 5, 15, 4], ['Long', 50, 10, 20, 3], ['Sprint', 15, 3, 10, 4], ['Deep work', 90, 20, 30, 2]];
+  let pm = null; try { pm = JSON.parse(localStorage.pomo || 'null'); } catch (e) {}
+  function setPomo(v) { pm = v; localStorage.pomo = JSON.stringify(v); }
+  // Load the phase after this one, paused. `done` counts focus blocks finished in the current cycle.
+  function advance() {
+    if (pm.phase === 'focus') { pm.done++; pm.phase = pm.done >= pm.rounds ? 'long' : 'short'; }
+    else { if (pm.phase === 'long') pm.done = 0; pm.phase = 'focus'; }
+    setPomo(pm); tmLen = pm[pm.phase] * 60; localStorage.tmLen = tmLen;
+  }
+  function pmRender() {
+    $('tt').classList.toggle('pm', !!pm);
+    if (pm) $('pmlabel').textContent = pm.phase === 'focus' ? `Focus ${pm.done + 1}/${pm.rounds}` : PHASE[pm.phase];
+  }
+  const startNow = () => { tmEnd = Date.now() + (tmLeft || tmLen) * 1000; localStorage.tmEnd = tmEnd; tmRender(); };
+  function dismiss(start) { tmSet(tmLen); if (start && pm) startNow(); }
+  function startPomo(focus, short, long, rounds) { setPomo({focus, short, long, rounds, phase: 'focus', done: 0}); tmSet(focus * 60); startNow(); $('pomo').classList.remove('show'); }
+  $('pmgrid').innerHTML = PRESETS.map(([n, f, s, l, r], i) => `<button class="ltile" data-i="${i}"><span>${n}</span><b>${f} / ${s}</b><small>${l} min break after ${r}</small></button>`).join('');
+  $('pmgrid').onclick = e => { const t = e.target.closest('[data-i]'); if (t) { buzz(); startPomo(...PRESETS[t.dataset.i].slice(1)); } };
+  $('pmopen').onclick = () => {
+    buzz(); let c = [25, 5, 15, 4]; try { c = JSON.parse(localStorage.pomoCustom) || c; } catch (e) {}
+    ['pmf', 'pms', 'pml', 'pmr'].forEach((id, i) => $(id).value = c[i]); $('pomo').classList.add('show');
+  };
+  $('pmgo').onclick = () => {
+    const c = ['pmf', 'pms', 'pml', 'pmr'].map(id => Math.round(+$(id).value));
+    if (!c.every((v, i) => v >= 1 && v <= (i === 3 ? 12 : 600))) return toast('Use 1–600 minutes and 1–12 rounds');
+    buzz(); localStorage.pomoCustom = JSON.stringify(c); startPomo(...c);
+  };
+  $('pmx').onclick = () => $('pomo').classList.remove('show'); $('pomo').onclick = e => { if (e.target.id === 'pomo') $('pomo').classList.remove('show'); };
+  $('pmskip').onclick = () => { buzz(); advance(); tmSet(tmLen); };
+  $('pmend').onclick = () => { buzz(); setPomo(null); tmSet(300); };
+  $('astop').onclick = () => { buzz(); dismiss(true); };
+  $('alater').onclick = () => { buzz(); dismiss(false); };
   setInterval(tmRender, 250); tmRender();
   let tt; function toast(m) { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2200); }
   const buzz = () => navigator.vibrate && navigator.vibrate(8);
@@ -356,7 +476,7 @@
   function tick() {
     const p = pos();
     if (np.duration) $('prog').style.width = Math.min(100, p / np.duration * 100) + '%';
-    if (!($('ly').classList.contains('show') || document.body.classList.contains('split')) || !lyr.synced) return;
+    if (!($('ly').classList.contains('show') || (split && panes.includes('ly'))) || !lyr.synced) return;
     let i = -1; for (let k = 0; k < lyr.lines.length; k++) { if (lyr.lines[k].t <= p + 0.25) i = k; else break; }
     if (i === curIdx) return; curIdx = i;
     const ps = $('lines').children;
@@ -419,17 +539,80 @@
     const r = e.target.closest('[data-u]'); if (!r) return; buzz();
     try { const d = await api('/api/spotify/play', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({uri: r.dataset.u})}); toast(d.ok ? 'Playing ' + r.dataset.n : (d.output || 'Failed')); if (d.ok) { closeLib(); setTimeout(nowplaying, 1200); } } catch (e) { toast('PC unreachable'); }
   };
-  const openLy = o => { $('ly').classList.toggle('show', o); curIdx = -1; if (o) tick(); };
-  function layout() {
-    const h = document.querySelector('header').getBoundingClientRect(), b = $('bar').getBoundingClientRect(), r = document.documentElement.style;
-    r.setProperty('--top', h.bottom + 'px'); r.setProperty('--bot', (innerHeight - b.top) + 'px'); r.setProperty('--avail', Math.max(0, b.top - h.bottom) + 'px');
+  const openLy = o => { if ($('ly').closest('.pane')) return;  // already on screen in a split half
+    $('ly').classList.toggle('show', o); curIdx = -1; if (o) tick(); };
+  // ---------- Google News ----------
+  const TOPICS = {top: 'Top', stocks: 'My stocks', business: 'Business', tech: 'Tech', world: 'World', science: 'Science', sports: 'Sports'};
+  let topic = TOPICS[localStorage.dockTopic] ? localStorage.dockTopic : 'top';
+  const newsCache = {};
+  const ago = t => { if (!t) return ''; const m = Math.max(0, (Date.now() / 1000 - t) / 60); return m < 60 ? `${Math.floor(m)}m ago` : m < 1440 ? `${Math.floor(m / 60)}h ago` : `${Math.floor(m / 1440)}d ago`; };
+  function newsRender(items) {
+    $('nlist').innerHTML = items.map(i => `<a href="${esc(i.link)}" target="_blank" rel="noopener noreferrer"><b>${esc(i.title)}</b><span>${esc([i.source, ago(i.time)].filter(Boolean).join(' · '))}</span></a>`).join('') || '<div class="note">No headlines right now</div>';
   }
-  const setSplit = on => { document.body.classList.toggle('split', on); localStorage.dockSplit = on ? 1 : ''; layout(); curIdx = -1; if (on) tick(); };
-  press($('splitb'), () => { buzz(); setSplit(!document.body.classList.contains('split')); });
-  addEventListener('resize', layout); addEventListener('orientationchange', () => setTimeout(layout, 200));
-  if (window.ResizeObserver) { const ro = new ResizeObserver(layout); ro.observe($('bar')); ro.observe(document.querySelector('header')); }
-  setSplit(!!localStorage.dockSplit);
-  $('lyx').onclick = () => document.body.classList.contains('split') ? setSplit(false) : openLy(false);
+  async function news(force) {
+    const t = topic, hit = newsCache[t];
+    [...$('ntabs').children].forEach(b => b.classList.toggle('on', b.dataset.t === t));
+    if (hit && newsRender.shown !== t) { newsRender(hit.items); newsRender.shown = t; }
+    if (hit && !force && Date.now() - hit.at < 300000) return;
+    if (!hit) { $('nlist').innerHTML = '<div class="note">Loading…</div>'; newsRender.shown = null; }
+    try {
+      const d = await api('/api/news?topic=' + t); if (!d.items) throw new Error(d.detail === 'Not Found' ? 'Dock on the PC is running old code. Restart it.' : d.detail);
+      newsCache[t] = {at: Date.now(), items: d.items}; if (topic === t) { newsRender(d.items); newsRender.shown = t; }
+    } catch (e) { if (topic === t && !newsCache[t] && !document.hidden) $('nlist').innerHTML = `<div class="note">Couldn’t load news.<br>${esc(e.message)}</div>`; }
+  }
+  $('ntabs').innerHTML = Object.entries(TOPICS).map(([k, n]) => `<button data-t="${k}">${n}</button>`).join('');
+  $('ntabs').onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; buzz(); topic = localStorage.dockTopic = b.dataset.t; $('news').parentNode.scrollTop = 0; news(); };
+  setInterval(() => $('news').style.display === 'block' && news(), 60000);
+
+  // ---------- tabs + split view ----------
+  // Every view is a single DOM node that gets moved into whichever half shows it.
+  const VIEWS = {grid: 'Watch', pf: 'Portfolio', ck: 'Clock', tt: 'Timer', news: 'News', ly: 'Lyrics'};
+  const bodies = [...document.querySelectorAll('.pbody')], bars = [...document.querySelectorAll('.pbar')];
+  let view = VIEWS[localStorage.dockView] ? localStorage.dockView : 'grid', split = !!localStorage.dockSplit;
+  let panes = (localStorage.dockPanes || '').split(',');
+  if (panes.length !== 2 || panes[0] === panes[1] || !panes.every(v => VIEWS[v])) panes = ['ly', view === 'ly' ? 'grid' : view];
+  function render() {
+    const shown = split ? panes : [view];
+    document.body.classList.toggle('split', split);
+    for (const v in VIEWS) {
+      const el = $(v), i = shown.indexOf(v);
+      if (v === 'ly') {
+        const to = i < 0 ? document.body : bodies[i];
+        if (el.parentNode !== to) { el.classList.remove('show'); to === document.body ? to.insertBefore(el, $('sheet')) : to.appendChild(el); curIdx = -1; }
+        continue;
+      }
+      el.style.display = i < 0 ? 'none' : v === 'pf' || v === 'news' ? 'block' : v === 'grid' ? 'grid' : 'flex';
+      if (i >= 0 && el.parentNode !== bodies[i]) bodies[i].appendChild(el);
+    }
+    bodies.forEach((b, i) => b.style.overflowY = shown[i] === 'ck' || shown[i] === 'ly' ? 'hidden' : 'auto');
+    bars.forEach((bar, i) => bar.firstChild.value = panes[i]);
+    document.querySelectorAll('#seg button').forEach(b => b.classList.toggle('on', b.dataset.v === view));
+    if (shown.includes('news')) news();
+    localStorage.dockView = view; localStorage.dockPanes = panes.join(','); localStorage.dockSplit = split ? 1 : '';
+    tick();
+  }
+  // Put view v in half i; picking what the other half already shows swaps the two.
+  function setPane(i, v) {
+    if (panes[1 - i] === v) panes[1 - i] = panes[i];
+    panes[i] = v; render(); if (v === 'pf') portfolio();
+  }
+  function show(v) {
+    if (split) { if (!panes.includes(v)) setPane(1, v); return; }
+    view = v; render(); if (v === 'pf') portfolio();
+  }
+  function setSplit(on) {
+    if (on && !panes.includes(view)) panes[1] = view;
+    if (!on) view = panes[1] !== 'ly' ? panes[1] : panes[0];
+    split = on; render(); if (on ? panes.includes('pf') : view === 'pf') portfolio();
+  }
+  bars.forEach((bar, i) => {
+    bar.innerHTML = `<select aria-label="${i ? 'Second' : 'First'} half">${Object.entries(VIEWS).map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select>`;
+    bar.firstChild.onchange = e => { buzz(); e.target.blur(); setPane(i, e.target.value); };
+  });
+  document.querySelectorAll('#seg button').forEach(b => press(b, () => show(b.dataset.v)));
+  press($('splitb'), () => { buzz(); setSplit(!split); });
+  $('lyx').onclick = () => openLy(false);
+  render(); if ((split ? panes : [view]).includes('pf')) portfolio();
 
   // ---------- touch bar ----------
   $('pp').onclick = $('lpp').onclick = () => act('play-pause'); $('nx').onclick = $('lnx').onclick = () => act('next'); $('lpv').onclick = () => act('previous');
@@ -469,7 +652,7 @@
 
   clock(); setInterval(clock, 1000);
   quotes(); setInterval(quotes, 4000); setInterval(() => $('pf').style.display === 'block' && portfolio(), 15000);
-  sys(); setInterval(sys, 3000); nowplaying(); setInterval(nowplaying, 2000); setInterval(tick, 200);
+  market(); setInterval(market, 15000); setInterval(marketRender, 1000); nowplaying(); setInterval(nowplaying, 2000); setInterval(tick, 200);
   keys().catch(() => toast('PC unreachable')); wake();
 })();
 </script>
